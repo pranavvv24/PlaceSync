@@ -1,0 +1,12 @@
+.tools/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+.idea/
+.vscode/
+node_modules/
+dist/
+target/

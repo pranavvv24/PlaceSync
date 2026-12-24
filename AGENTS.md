@@ -1,0 +1,15 @@
+# PlaceSync engineering instructions
+
+Build the Intelligent Campus Placement & Decision Support Platform as a student portfolio project. Read README and docs before changing code. Inspect current files and Git state, preserve working code, and work only on the approved phase. Stop for approval at every phase boundary. Phase 1 is foundation only. No GitHub push, deployment, system software installation or system-wide change without explicit permission. Preserve Java 24; use project JDK 21 and Maven Wrapper. Check Docker Engine before starting Postgres. Keep documentation and this file current.
+
+## Design and code
+
+- One modular Spring Boot monolith, Java 21, Maven, Web MVC, Security, Data JPA, Jakarta Validation, springdoc, PostgreSQL and Flyway. No microservices or alternative backend. REST JSON under `/api/v1`. Follow com.placesync.<feature> with controller, service, repository, entity and dto layers as needed. Use constructor injection. Controllers handle HTTP; services own transactions and rules. Never return entities. Add common exception handling for domain/validation errors when introduced. Prefer parameterized queries, explicit constraints and immutable Flyway migrations; validate with Hibernate.
+- React + Vite, ES6+ JavaScript, Tailwind v4 Vite plugin, React Router, Axios, Lucide React and Recharts. No Next.js or TypeScript migration. Keep feature logic and hooks in features, reusable UI in components, route screens in pages. PascalCase components/classes, camelCase functions, snake_case SQL. Keep package-lock; prefer compatible stable dependencies and minimal abstraction.
+- Follow frontend/src/index.css tokens, system sans/Inter, restrained surfaces, compact tables, accessible focus, labels and contrast. Support mobile through desktop, keyboard use, and loading/empty/error/success states. Future dashboards need separate navigation per role, collapsible sidebar, top bar and contextual breadcrumbs. Avoid excessive cards, gradients and animation.
+
+## Boundaries
+
+- Follow docs/requirements.md. Academic verification belongs to authorized staff; simulations never persist changes. Reuse server-side deterministic eligibility rules and explain failures. Skill coverage is never a hiring forecast. Synthetic demo data only. Keep future AI optional and isolated.
+- Deny by default. Enforce role AND resource ownership, especially recruiter drive assignments and resumes. Future auth: secure password hashing, expiring JWTs, secure token handling, rate limits, input validation, restricted uploads and audit logs. Never expose secrets in Git, logs, Vite variables or API errors. Keep CORS explicit and Swagger development-only.
+- Explain the feature purpose and architectural choices first. Teach dependencies, file responsibilities, request/data flow and important code, then provide exercises and interview questions. Report commands actually run, test results, limitations, changed files and phase checklist. Distinguish planned from implemented behavior. Verify UI lint/build, backend verify, authenticated SQL separately from HTTP liveness, and browser integration. Never claim unexecuted checks passed.
