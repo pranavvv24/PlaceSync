@@ -1,9 +1,27 @@
 # Architecture
 
-The browser renders a React application. BrowserRouter maps `/` to DevelopmentStatusPage. Its useHealth hook sends a GET through a shared Axios instance. Cleanup cancels stale requests on unmount. The browser enforces CORS because the UI and API use different origins.
+The browser renders a React application. BrowserRouter maps `/status` to DevelopmentStatusPage. Its useHealth hook sends a GET through a shared Axios instance. Cleanup cancels stale requests on unmount. The browser enforces CORS because the UI and API use different origins.
 
 Spring Security checks the origin and route. HealthController maps HTTP to HealthService, whose immutable HealthResponse record defines the JSON contract. Spring serializes it, Axios parses it and React renders the resulting state. Cache-Control prevents stale status. The page checks on mount and manual retry only.
 
 Boot starts a PostgreSQL connection pool. Flyway tracks migrations; Hibernate validates mappings. The liveness handler performs no SQL. A separate integration test queries PostgreSQL through the application datasource. This distinction lets operators isolate a database failure from a stopped HTTP server.
 
 Future modules share a process and database so application and offer changes can use local transactions. Repositories encapsulate persistence. Services enforce rules and authorization; controllers validate DTOs. Introduce centralized domain error mapping with the first domain errors. Keep simulations pure by passing hypothetical inputs to the same rules as live evaluations.
+
+## Phase 2A frontend foundation
+
+ThemeProvider wraps the existing router. CSS variables in styles/theme.css define semantic values; Tailwind v4's @theme inline maps them to utilities. public/theme-init.js resolves saved or system appearance before rendering. Only the theme preference is persisted. Local Inter font files are bundled through Vite.
+
+App.jsx conditionally imports features/preview/PreviewRoutes.jsx and its two page modules only in development. That layout owns ToastProvider and AppShell; the Outlet renders the design showcase or student concept. Production builds contain neither the preview route implementation nor its fictional records. Generic UI components remain reusable by public pages.
+
+AppShell owns navigation collapse, mobile drawer and preview-role state. Navigation comes from config/navigation.js. A role change alters visual navigation only. Unimplemented entries open an explanatory dialog. StudentPreviewPage reads the shared immutable fixtures; counts are derived from those fixtures. FormExamples and TableExample own local state. This phase does not add business services or a demo backend.
+
+Dialog uses native showModal to isolate the background, an explicit Tab cycle, Escape dismissal, scroll locking and focus restoration. Dropdown menus and tabs implement keyboard traversal. The table permits contained horizontal scrolling, while the overall page stays within the viewport. Theme-aware charts also have visible text equivalents.
+
+## Phase 2B public and account interfaces
+
+The public layout uses header and footer navigation around an Outlet. `/` renders the landing page without a network dependency on Spring. The six account routes share a lazy-loaded auth layout and page-local controlled forms. Submit handlers prevent native submissions and validate in memory. There is no identity context, simulated session, persistence adapter or auth service. A client-side wildcard handles unknown routes, including development-only paths in production. Read the [route and data-flow guide](public-website-auth-ui.md) for responsibilities and the future integration boundary.
+
+## Phase 2C student workspace
+
+`App.jsx` conditionally imports `features/student/StudentRoutes.jsx` under `import.meta.env.DEV`. A student provider owns one reducer for the lifetime of `/student/*`. Pages link related records by ID and derive metrics from that state. Immutable sample academic data and the fixed clock feed pure eligibility, skill and policy functions. Simulators only override local inputs. `WorkspaceFrame` owns drawer/collapse/focus behavior for both `StudentLayout` and the Phase 2A `AppShell`; the latter retains its role preview and placeholder actions. The public and auth layouts import neither the student layout nor its data. See [student portal](student-portal.md) for the future REST handoff.

@@ -1,20 +1,24 @@
-import { GraduationCap, Monitor, Server, RefreshCw } from 'lucide-react'
+import { Monitor, Server, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import Brand from '../components/shared/Brand'
+import ThemeSwitcher from '../components/shared/ThemeSwitcher'
 import Status from '../components/ui/Status'
 import { useHealth } from '../features/health/useHealth'
 
 export default function DevelopmentStatusPage() {
+  useEffect(() => { document.title = 'Development status · PlaceSync' }, [])
   const { state, time, retry } = useHealth()
   return (
     <>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-2 px-5">
-          <GraduationCap className="text-primary" size={29} />
-          <span className="text-xl font-semibold tracking-tight">PlaceSync</span>
+          <Link to="/" aria-label="PlaceSync home"><Brand /></Link>
           <span className="ml-auto text-sm text-secondary">Development</span>
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-5 py-12 sm:py-20">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary-hover">Phase 1 · Project foundation</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand-text">Phase 1 · Project foundation</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">Development status</h1>
         <p className="mt-2 text-sm text-secondary">Campus Placement &amp; Decision Support Platform</p>
         <section className="mt-7 overflow-hidden rounded-lg border border-line bg-surface">
@@ -35,6 +39,12 @@ export default function DevelopmentStatusPage() {
             </button>
           </div>
         </section>
+        <div className="mt-6"><ThemeSwitcher /></div>
+        {import.meta.env.DEV && <nav aria-label="Development previews" className="mt-6 flex flex-wrap gap-3">
+          <Link className="btn btn-outline" to="/student/dashboard">Open student portal demo</Link>
+          <Link className="btn btn-primary" to="/preview/student">Open student concept</Link>
+          <Link className="btn btn-outline" to="/design-system">Explore design system</Link>
+        </nav>}
       </main>
     </>
   )

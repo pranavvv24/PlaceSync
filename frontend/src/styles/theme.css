@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light;
+  --brand: #4f46e5; --brand-hover: #4338ca; --brand-pressed: #3730a3;
+  --accent: #818cf8; --brand-soft: #eef2ff; --brand-text: #4338ca; --on-brand: #fff;
+  --canvas: #f8fafc; --surface: #fff; --surface-alt: #f1f5f9;
+  --ink: #0f172a; --secondary: #64748b; --muted: #475569;
+  --line: #e2e8f0; --control-border: #7b8a9f; --input: #fff;
+  --success: #10b981; --warning: #f59e0b; --error: #ef4444; --info: #3b82f6;
+  --success-text: #047857; --success-soft: #ecfdf5;
+  --warning-text: #92400e; --warning-soft: #fffbeb;
+  --error-text: #b91c1c; --error-soft: #fef2f2;
+  --info-text: #1d4ed8; --info-soft: #eff6ff; --danger-action: #b91c1c;
+  --focus: #4f46e5; --overlay: #0b102099;
+  --radius-card: 14px; --radius-control: 8px;
+  --space-card: 24px; --space-grid: 20px;
+  --sidebar-wide: 248px; --sidebar-narrow: 76px; --header-height: 72px;
+  --text-page: 30px; --text-section: 22px; --text-card: 16px;
+  --duration-fast: 150ms; --duration-normal: 200ms;
+  --shadow-overlay: 0 16px 48px #0f172a26;
+  --chart-primary: #4f46e5; --chart-secondary: #c7d2fe;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000; --surface: #000; --surface-alt: #181818;
+  --ink: #f5f5f5; --secondary: #b3b3b3; --muted: #a3a3a3;
+  --line: #303030; --control-border: #767676; --input: #000;
+  --brand-soft: #121212; --brand-text: #a5b4fc;
+  --success-text: #6ee7b7; --success-soft: #10352f;
+  --warning-text: #fcd34d; --warning-soft: #3b2b19;
+  --error-text: #fca5a5; --error-soft: #401e2b;
+  --info-text: #93c5fd; --info-soft: #192f50;
+  --focus: #818cf8; --overlay: #0009; --shadow-overlay: 0 16px 48px #0006;
+  --chart-primary: #818cf8; --chart-secondary: #353c64;
+}
+@theme inline {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --spacing: 4px;
+  --color-primary: var(--brand);
+  --color-primary-hover: var(--brand-hover);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-ink: var(--ink);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+}
