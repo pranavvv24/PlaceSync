@@ -25,3 +25,9 @@ The public layout uses header and footer navigation around an Outlet. `/` render
 ## Phase 2C student workspace
 
 `App.jsx` conditionally imports `features/student/StudentRoutes.jsx` under `import.meta.env.DEV`. A student provider owns one reducer for the lifetime of `/student/*`. Pages link related records by ID and derive metrics from that state. Immutable sample academic data and the fixed clock feed pure eligibility, skill and policy functions. Simulators only override local inputs. `WorkspaceFrame` owns drawer/collapse/focus behavior for both `StudentLayout` and the Phase 2A `AppShell`; the latter retains its role preview and placeholder actions. The public and auth layouts import neither the student layout nor its data. See [student portal](student-portal.md) for the future REST handoff.
+
+## Phase 2E three-role demonstration
+
+`App.jsx` now lazy-loads a development-only `DemoWorkspace` wrapping student, officer and recruiter routes. Its shared provider keeps tab-local student recruitment records and officer/recruiter projections. `StudentProvider` still scopes student-specific hooks and actions. A role switch inside the workspace keeps shared state; leaving or refreshing resets it. Production bundles exclude the demonstration entry and its seed records.
+
+Officer review publishes a company proposal into student-facing drives. Recruiter commands are pure transition functions returning a result and unchanged state on failure; form feedback is shown in the recruiter workspace. Recruiter context filters assigned company resources, and reports reapply that scope. Browser filtering is educational only; authoritative identity/permission checks and persistence belong in Spring. See [shared domain](shared-domain.md) and [recruiter guide](recruiter-portal.md) for record ownership, flow, CSV safety and future service boundaries.

@@ -1,6 +1,8 @@
 # PlaceSync engineering instructions
 
-Build the Intelligent Campus Placement & Decision Support Platform as a student portfolio project. Read README and docs before changing code. Inspect current files and Git state, preserve working code, and work only on the approved phase. Phases 1, 2A, 2B and 2C are implemented. The development-only student portal awaits design review. Phase 2D (officer), 2E (recruiter) and 2F (comprehensive visual refinement) need separate approval. Stop for approval at every phase boundary. No GitHub push, deployment, system software installation or system-wide change without explicit permission. Preserve Java 24; use project JDK 21 and Maven Wrapper. Check Docker Engine before starting Postgres. Keep documentation and this file current.
+Phase 2E development-only recruiter workflows and seven CSV reports are under final verification; consult `docs/plans/phase-2e-progress.md` for actual results. `docs/shared-domain.md` and `docs/recruiter-portal.md` describe the cross-role demonstration. Do not infer officer Phase 2D sign-off or backend authorization from these frontend examples. Stop before Phase 2F.
+
+Build the Intelligent Campus Placement & Decision Support Platform as a student portfolio project. Read README and docs before changing code. Inspect current files and Git state, preserve working code, and work only on the approved phase. Phases 1, 2A, 2B and 2C are implemented. Phase 2D's development-only officer portal remains incomplete; Phase 2E recruiter batches are approved and under final verification. Phase 2F (comprehensive visual refinement) needs separate approval. Stop for approval at every phase boundary. No GitHub push, deployment, system software installation or system-wide change without explicit permission. Preserve Java 24; use project JDK 21 and Maven Wrapper. Check Docker Engine before starting Postgres. Keep documentation and this file current.
 
 ## Design and code
 

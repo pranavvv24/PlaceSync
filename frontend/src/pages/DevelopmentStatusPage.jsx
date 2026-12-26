@@ -41,7 +41,9 @@ export default function DevelopmentStatusPage() {
         </section>
         <div className="mt-6"><ThemeSwitcher /></div>
         {import.meta.env.DEV && <nav aria-label="Development previews" className="mt-6 flex flex-wrap gap-3">
-          <Link className="btn btn-outline" to="/student/dashboard">Open student portal demo</Link>
+           <Link className="btn btn-outline" to="/student/dashboard">Open student portal demo</Link>
+           <Link className="btn btn-outline" to="/officer/dashboard">Open officer portal demo</Link>
+           <Link className="btn btn-outline" to="/recruiter/dashboard">Open recruiter portal demo</Link>
           <Link className="btn btn-primary" to="/preview/student">Open student concept</Link>
           <Link className="btn btn-outline" to="/design-system">Explore design system</Link>
         </nav>}

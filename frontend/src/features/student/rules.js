@@ -43,7 +43,10 @@ export function policyCheck(policy, acceptedAmounts, item) {
   return { pass: item.annual > highest, reason: `${lpa(item.annual)} must exceed the highest accepted amount, ${lpa(highest)}.` }
 }
 export const accepted = state => state.offers.filter(o => o.status === 'Accepted').map(o => o.fixed + o.variable)
-export const offerDrive = (state, offer) => driveById(state.applications.find(a => a.id === offer.applicationId)?.driveId)
+export const offerDrive = (state, offer) => {
+  const id = state.applications.find(a => a.id === offer.applicationId)?.driveId
+  return state.drives?.find(d => d.id === id) || driveById(id)
+}
 export function applyBlock(state, item) {
   if (!item) return 'Drive not found.'
   if (state.applications.some(a => a.driveId === item.id)) return 'Application already recorded for this drive.'
@@ -56,7 +59,7 @@ export function offerBlock(state, offer, decision) {
   if (!offer || offer.status !== 'Pending') return 'Offer already decided or unavailable.'
   if (Date.parse(offer.deadline) < Date.parse(now)) return 'Response deadline passed.'
   if (decision === 'Accepted') {
-    const check = policyCheck(campusPolicy, accepted(state), offerDrive(state, offer))
+    const check = policyCheck(campusPolicy, accepted(state), { ...offerDrive(state, offer), annual: offer.fixed + offer.variable })
     if (!check.pass) return check.reason
   }
   return ''
@@ -64,4 +67,4 @@ export function offerBlock(state, offer, decision) {
 export const requiredProfile = ['name', 'email', 'phone', 'location', 'summary', 'interests', 'preferredRole', 'preferredLocations']
 export const completeFields = profile => requiredProfile.filter(key => profile[key]?.trim())
 export const upcoming = state => state.interviews.filter(i => i.status === 'Scheduled' && Date.parse(i.at) >= Date.parse(now)).sort((a,b) => a.at.localeCompare(b.at))
-export const accessibleDrives = (state, record = academics) => drives.filter(d => openDrive(d) && eligible(d, record) && policyCheck(campusPolicy, accepted(state), d).pass)
+export const accessibleDrives = (state, record = academics) => (state.drives || drives).filter(d => openDrive(d) && eligible(d, record) && policyCheck(campusPolicy, accepted(state), d).pass)

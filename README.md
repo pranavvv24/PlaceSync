@@ -6,6 +6,7 @@ Intelligent Campus Placement & Decision Support Platform. The public website and
 
 - [Student design concept](http://localhost:5173/preview/student)
 - [Student portal demo](http://localhost:5173/student/dashboard) — development only. Try an application, skill comparison or hypothetical academic change. Records reset when you leave or refresh the workspace. [Student guide and route reference](docs/student-portal.md) · [Phase 2C verification](docs/phase-2c-verification.md).
+- [Recruiter portal demo](http://localhost:5173/recruiter/dashboard) · [Officer review](http://localhost:5173/officer/dashboard) — development-only shared synthetic recruitment state. Switch roles within the same tab for participation, publication, applications, interviews and offers. [Recruiter guide](docs/recruiter-portal.md) · [Shared domain](docs/shared-domain.md) · [Phase 2E progress](docs/plans/phase-2e-progress.md).
 - [Interactive design system](http://localhost:5173/design-system)
 - [Public website](http://localhost:5173/) · [Sign in](http://localhost:5173/login) · [Onboarding](http://localhost:5173/register)
 - [Live backend connection](http://localhost:5173/status)

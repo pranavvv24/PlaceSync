@@ -37,7 +37,7 @@ export function InterviewsPage() {
       })}</div><Button variant="ghost" onClick={() => setDay('')}>Show whole month</Button></Card>}
     <Card title={day && view === 'Calendar' ? `Agenda · ${day}` : 'Interview agenda'}>{visible.length ? <ul className="divide-y divide-line">{visible.map(i => {
       const app = state.applications.find(a => a.id === i.applicationId)
-      const drive = driveById(app.driveId)
+       const drive = state.drives?.find(d=>d.id===app.driveId) || driveById(app.driveId)
       return <li key={i.id} className="space-y-2 py-4"><StatusBadge>{i.status === 'Scheduled' ? 'Upcoming' : i.status}</StatusBadge><h3>{drive.rounds[i.round]} · {companyFor(drive).name}</h3>
         <p>{date(i.at, true)} IST · {i.mode} · {i.venue}</p><p>Preparation: {i.notes}</p><StudentLink path={`applications/${app.id}`}>{drive.title} timeline</StudentLink></li>
     })}</ul> : <p>No interviews for this selection.</p>}</Card></Page>

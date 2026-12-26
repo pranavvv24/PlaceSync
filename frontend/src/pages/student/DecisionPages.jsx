@@ -21,7 +21,7 @@ export function EligibilityPage() {
   const current = accessibleDrives(state)
   const simulated = valid ? accessibleDrives(state, record) : []
   const unlocked = simulated.filter(d => !current.includes(d))
-  const open = drives.filter(openDrive)
+  const open = (state.drives || drives).filter(openDrive)
   const drive = open.find(d => d.id === id)
   return <Page title="Eligibility simulator" intro="Explore a hypothetical academic revision against open drives. Your verified record and current offer policy remain unchanged.">
     <Card title="Academic scenario"><p>Verified CGPA: {academics.cgpa} · Verified active backlogs: {academics.active}</p>
@@ -41,7 +41,7 @@ export function EligibilityPage() {
 export function SkillGapPage() {
   const { state } = useStudent()
   const [target, setTarget] = useState(`role:${state.profile.preferredRole}`)
-  const drive = drives.find(d => d.id === target)
+  const drive = (state.drives || drives).find(d => d.id === target)
   const result = coverage(drive?.skills || roles[target.slice(5)] || [], state.skills)
   const related = drives.filter(d => openDrive(d) && d.role === (drive?.role || target.slice(5)))
   const frequency = id => drives.filter(d => openDrive(d) && d.skills.includes(id)).length

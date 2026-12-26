@@ -1,9 +1,8 @@
-import { useReducer } from 'react'
 import { StudentContext } from './context'
-import { initialState } from './data'
-import { studentReducer } from './state'
+import { useDemo } from '../demo/context'
 
 export default function StudentProvider({ children }) {
-  const [state, dispatch] = useReducer(studentReducer, undefined, initialState)
+  const { state: demo, dispatch } = useDemo()
+  const state = demo.student
   return <StudentContext.Provider value={{ state, dispatch }}>{children}</StudentContext.Provider>
 }

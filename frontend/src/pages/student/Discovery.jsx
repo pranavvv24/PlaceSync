@@ -39,8 +39,9 @@ export function DrivesPage() {
   const { state } = useStudent()
   const query = useQuery()
   const { get } = query
+  const allDrives = state.drives || drives
   const allowed = new Set(accessibleDrives(state).map(d => d.id))
-  const rows = drives.filter(d => {
+  const rows = allDrives.filter(d => {
     const days = (Date.parse(d.deadline) - Date.parse(now)) / 86400000
     return includesSearch(d, get('q')) && (!get('role') || d.role === get('role')) && (!get('location') || d.location === get('location')) &&
       (!get('type') || d.type === get('type')) && (!get('eligibility') || allowed.has(d.id) === (get('eligibility') === 'Eligible and open')) &&
@@ -55,7 +56,7 @@ export function DrivesPage() {
     <Card><SearchInput label="Search company or role" placeholder="Search company or role" value={get('q')} onChange={e => query.change('q', e.target.value)} />
       <div className="my-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Filter label="Eligibility" name="eligibility" values={['Eligible and open', 'Restricted or closed']} query={query} />
-        {['role', 'location', 'type'].map((key, i) => <Filter key={key} name={key} label={['Job role', 'Location', 'Employment type'][i]} values={[...new Set(drives.map(d => d[key]))]} query={query} />)}
+        {['role', 'location', 'type'].map((key, i) => <Filter key={key} name={key} label={['Job role', 'Location', 'Employment type'][i]} values={[...new Set(allDrives.map(d => d[key]))]} query={query} />)}
         <Filter name="pay" label="Compensation range" values={['Under 9 LPA', '9 LPA and above']} query={query} />
         <Filter name="deadline" label="Deadline" values={[[7, 'Within 7 days'], [14, 'Within 14 days'], 'Closed']} query={query} />
         <Choice label="Sort drives" value={get('sort')} options={[[ '', 'Nearest open deadline'], 'Highest compensation', 'Company name']} onChange={v => query.change('sort', v)} />
@@ -73,7 +74,7 @@ export function DrivesPage() {
 export function DrivePage() {
   const { driveId } = useParams()
   const { state } = useStudent()
-  const item = driveById(driveId)
+  const item = state.drives?.find(d => d.id === driveId) || driveById(driveId)
   if (!item) return <Missing title="Drive not found" path="drives" />
   const block = applyBlock(state, item)
   const app = state.applications.find(a => a.driveId === driveId)
@@ -95,17 +96,18 @@ function nextAction(a, drive) {
 export function ApplicationsPage() {
   const { state } = useStudent()
   const query = useQuery()
-  const rows = state.applications.filter(a => includesSearch(driveById(a.driveId), query.get('q')) && (!query.get('status') || a.status === query.get('status')))
-    .sort((a, b) => query.get('sort') === 'Company name' ? companyFor(driveById(a.driveId)).name.localeCompare(companyFor(driveById(b.driveId)).name) : b.at.localeCompare(a.at))
+  const resolve = id => state.drives?.find(d => d.id === id) || driveById(id)
+  const rows = state.applications.filter(a => resolve(a.driveId) && includesSearch(resolve(a.driveId), query.get('q')) && (!query.get('status') || a.status === query.get('status')))
+    .sort((a, b) => query.get('sort') === 'Company name' ? companyFor(resolve(a.driveId)).name.localeCompare(companyFor(resolve(b.driveId)).name) : b.at.localeCompare(a.at))
   return <Page title="My applications" intro="Follow each drive’s recruitment stages and your next action.">
     <Card><div className="grid items-end gap-3 sm:grid-cols-3"><SearchInput label="Search applications" placeholder="Company or role" value={query.get('q')} onChange={e => query.change('q', e.target.value)} />
       <Filter label="Application status" name="status" values={['Active', 'Withdrawn', 'Offered', 'Unsuccessful']} query={query} />
       <Choice label="Sort applications" options={[[ '', 'Latest applied'], 'Company name']} value={query.get('sort')} onChange={v => query.change('sort', v)} /></div></Card>
     <ListResults title="My applications" rows={rows} query={query} columns={[
-      { key: 'drive', label: 'Opportunity', render: a => <StudentLink path={`applications/${a.id}`}>{companyFor(driveById(a.driveId)).name} · {driveById(a.driveId).title}</StudentLink> },
+      { key: 'drive', label: 'Opportunity', render: a => <StudentLink path={`applications/${a.id}`}>{companyFor(resolve(a.driveId)).name} · {resolve(a.driveId).title}</StudentLink> },
       { key: 'at', label: 'Applied', render: a => date(a.at) }, { key: 'status', label: 'Status' },
-      { key: 'stage', label: 'Stage', render: a => driveById(a.driveId).rounds[a.stage] },
-      { key: 'action', label: 'Next action', render: a => nextAction(a, driveById(a.driveId)) },
+      { key: 'stage', label: 'Stage', render: a => resolve(a.driveId).rounds[a.stage] },
+      { key: 'action', label: 'Next action', render: a => nextAction(a, resolve(a.driveId)) },
       { key: 'interview', label: 'Next interview (IST)', render: a => { const i = upcoming(state).find(iv => iv.applicationId === a.id); return i ? date(i.at, true) : 'None scheduled' } },
     ]} /></Page>
 }
@@ -114,7 +116,7 @@ export function ApplicationPage() {
   const { state } = useStudent()
   const app = state.applications.find(a => a.id === applicationId)
   if (!app) return <Missing title="Application not found" path="applications" />
-  const drive = driveById(app.driveId)
+  const drive = state.drives?.find(d => d.id === app.driveId) || driveById(app.driveId)
   const interviews = state.interviews.filter(i => i.applicationId === app.id)
   return <Page title="Application timeline" intro={`${companyFor(drive).name} · ${drive.title} · ${app.status}`}>
     <Card title="Recruitment timeline"><ol className="divide-y divide-line">{drive.rounds.map((round, index) => {

@@ -7,7 +7,7 @@ export default function PolicyImpact({ policy, offer }) {
   const { state } = useStudent()
   const before = accepted(state)
   const after = offer.status === 'Accepted' ? before : [...before, offer.fixed + offer.variable]
-  const rows = drives.filter(openDrive).map(item => {
+  const rows = (state.drives || drives).filter(openDrive).map(item => {
     const current = policyCheck(policy, before, item)
     const scenario = policyCheck(policy, after, item)
     const academic = eligible(item)

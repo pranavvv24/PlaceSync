@@ -7,12 +7,12 @@ import { Page, StudentLink } from '../../features/student/UI'
 export default function Dashboard() {
   const { state } = useStudent()
   const { applications, offers, profile } = state
-  const open = drives.filter(openDrive).sort((a,b) => a.deadline.localeCompare(b.deadline))
+  const open = (state.drives || drives).filter(openDrive).sort((a,b) => a.deadline.localeCompare(b.deadline))
   const available = accessibleDrives(state)
   const recommended = available.filter(d => !applyBlock(state, d) && d.role === profile.preferredRole)
   const matched = coverage(roles[profile.preferredRole] || [], state.skills)
   const distribution = Object.groupBy(applications, a => a.status)
-  const activity = applications.flatMap(a => a.history.map(h => ({ ...h, id: a.id, company: companyFor(driveById(a.driveId)).name }))).sort((a,b) => b.at.localeCompare(a.at))
+  const activity = applications.flatMap(a => a.history.map(h => ({ ...h, id: a.id, company: companyFor(state.drives?.find(d=>d.id===a.driveId) || driveById(a.driveId))?.name || 'Company' }))).sort((a,b) => b.at.localeCompare(a.at))
   return <Page title={`Good morning, ${profile.name.split(' ')[0]}.`} intro="Your placement overview, calculated from the current demo workspace.">
     <BentoGrid>{[
       ['Available drives', open.length, 'Accepting applications'], ['Eligible drives', available.length, 'Open, academically eligible and policy permitted'],

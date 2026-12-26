@@ -25,6 +25,8 @@ export default function StudentLayout() {
     headerActions={<><Link className="btn btn-ghost" aria-label={`Notifications: ${unread} unread`} to="/student/notifications"><Bell size={18} />{unread}</Link>
       <DropdownMenu label="Student account menu" items={[
         { label: 'My profile', onSelect: () => navigate('/student/profile') }, { label: 'Settings', onSelect: () => navigate('/student/settings') },
+        { label: 'Officer demo', onSelect: () => navigate('/officer/dashboard') },
+        { label: 'Recruiter demo', onSelect: () => navigate('/recruiter/dashboard') },
         { label: 'Exit demo', onSelect: () => navigate('/status') },
       ]}><Avatar name={state.profile.name} size="sm" /></DropdownMenu></>}
     banner={<><span>Student portal demo · Synthetic data · Changes last in this workspace</span><span>14 February 2027 · 09:00 IST</span>

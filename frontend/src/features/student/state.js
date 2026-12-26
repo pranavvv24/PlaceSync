@@ -10,7 +10,7 @@ export function studentReducer(state, action) {
   const { type, id, value } = action
   switch (type) {
     case 'apply': {
-      const item = driveById(id)
+      const item = state.drives?.find(d => d.id === id) || driveById(id)
       if (applyBlock(state, item)) return state
       const app = applicationFor(item, 'Active', 0, now)
       return notice({ ...state, applications: [app, ...state.applications] }, 'Applications', `Demo application: ${item.title}`, `applications/${app.id}`)
