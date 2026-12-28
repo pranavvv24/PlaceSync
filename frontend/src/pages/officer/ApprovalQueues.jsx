@@ -5,17 +5,16 @@ import { FormField, Input } from '../../components/ui/Forms'
 import { useDemo } from '../../features/demo/context'
 import { demoCommand } from '../../features/recruiter/commands'
 
-function ReviewRow({ item, type }) {
+function ReviewRow({ item, type, onResult }) {
   const { state, dispatch } = useDemo()
   const [reason, setReason] = useState('')
-  const [message, setMessage] = useState('')
   const isDrive = type === 'drive'
   const id = isDrive ? {driveId:item.id} : {institutionId:item.id}
   function act(command) {
     const action = {type:`${type}/${command}`,actor:'officer',...id,reason,commandId:`review-${state.recruiter.activity.length+1}`}
     const outcome=demoCommand(state,action)
     if(outcome.result.ok) dispatch(action)
-    setMessage(outcome.result.message)
+    onResult(outcome.result.message)
   }
   return <div className="border-t border-line py-4">
     <div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{isDrive ? item.title : item.name}</p><StatusBadge tone="warning">{item.status}</StatusBadge></div>
@@ -27,15 +26,17 @@ function ReviewRow({ item, type }) {
         <Button variant="outline" disabled={reason.trim().length < 3} onClick={() => act('requestChanges')}>Request corrections</Button>
         <Button variant="outline" disabled={reason.trim().length < 3} onClick={() => act('reject')}>Reject</Button></div>
     </> : isDrive && item.status === 'Approved' ? <Button onClick={() => act('publish')}>Publish approved drive</Button> : null}
-    {message && <p role="status" className="mt-2 text-sm">{message}</p>}
   </div>
 }
 export default function ApprovalQueues({ type }) {
   const { state } = useDemo()
+  const [message, setMessage] = useState('')
   const rows = type === 'drive' ? state.recruiter.drives.filter(d => ['Pending approval','Approved'].includes(d.status)) :
     state.recruiter.institutions.filter(i => i.status === 'Pending')
   return <Card title={type === 'drive' ? 'Recruiter drive approvals' : 'Institutional participation requests'}>
-    {rows.length ? rows.map(item => <ReviewRow key={item.id} item={item} type={type}/>) :
+    <p className="text-sm text-secondary">Decisions update this shared demonstration session. A reason is required for rejection or corrections.</p>
+    {message && <p role="status" className="mt-3 rounded-lg border border-line p-3 text-sm">{message}</p>}
+    {rows.length ? rows.map(item => <ReviewRow key={item.id} item={item} type={type} onResult={setMessage}/>) :
       <EmptyState title="No pending requests" description="New recruiter submissions appear here during the current demonstration session."/>}
   </Card>
 }

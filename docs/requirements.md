@@ -15,3 +15,7 @@ Phase 2C demonstrates the student workflows below the `/student/*` development r
 3. Compare canonical skills deterministically. Show matches, gaps, learning topics and matched/required percentage (unavailable for zero requirements). Never label this as hiring probability. No external AI dependency.
 4. Simulate acceptance under one/multiple offer rules, salary upgrade multipliers, dream/super-dream categories and post-acceptance restrictions without issuing an offer.
 5. Display synthetic historical drives, company trends, departmental statistics, criteria and salary distributions until institutional data is authorized.
+
+## Final frontend audit status
+
+These are product requirements, **not** proof of operational backend completion. The development-only officer router renders 21 screens. Phase 2G added CSV import/mapping, officer academic correction and linked student eligibility, synthetic policy drafts/activation and audience-targeted in-memory announcements. Officer drive creation/material editing, staff rounds/schedules, Excel workbook ingestion and operational institutional reports remain unavailable or read-only. See [route inventory](frontend-route-inventory.md), [debt register](frontend-technical-debt.md), [Phase 2G checklist](plans/phase-2g-progress.md) and [Phase 2 decision](phase-2-completion-report.md). Authoritative server-side eligibility, identity and ownership remain planned for later approved backend phases.

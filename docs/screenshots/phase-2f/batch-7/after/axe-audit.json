@@ -1,0 +1,132 @@
+[
+  {
+    "name": "landing",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "login",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "register",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "student-dashboard",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "student-eligibility",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "student-trends",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "officer-dashboard",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "officer-students",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "recruiter-dashboard",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "recruiter-applicants",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "recruiter-pipeline",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "design-system",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "preview-student",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "name": "landing",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "login",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "register",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "student-dashboard",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "student-eligibility",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "student-trends",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "officer-dashboard",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "officer-students",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "recruiter-dashboard",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "recruiter-applicants",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "recruiter-pipeline",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "design-system",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "preview-student",
+    "theme": "dark",
+    "violations": []
+  }
+]

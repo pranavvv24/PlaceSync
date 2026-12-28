@@ -51,15 +51,15 @@ export function applyBlock(state, item) {
   if (!item) return 'Drive not found.'
   if (state.applications.some(a => a.driveId === item.id)) return 'Application already recorded for this drive.'
   if (!openDrive(item)) return 'Applications are closed.'
-  if (!eligible(item)) return 'Academic criteria not met.'
-  const check = policyCheck(campusPolicy, accepted(state), item)
+  if (!eligible(item, state.academics || academics)) return 'Academic criteria not met.'
+  const check = policyCheck(state.policy || campusPolicy, accepted(state), item)
   return check.pass ? '' : check.reason
 }
 export function offerBlock(state, offer, decision) {
   if (!offer || offer.status !== 'Pending') return 'Offer already decided or unavailable.'
   if (Date.parse(offer.deadline) < Date.parse(now)) return 'Response deadline passed.'
   if (decision === 'Accepted') {
-    const check = policyCheck(campusPolicy, accepted(state), { ...offerDrive(state, offer), annual: offer.fixed + offer.variable })
+    const check = policyCheck(state.policy || campusPolicy, accepted(state), { ...offerDrive(state, offer), annual: offer.fixed + offer.variable })
     if (!check.pass) return check.reason
   }
   return ''
@@ -67,4 +67,4 @@ export function offerBlock(state, offer, decision) {
 export const requiredProfile = ['name', 'email', 'phone', 'location', 'summary', 'interests', 'preferredRole', 'preferredLocations']
 export const completeFields = profile => requiredProfile.filter(key => profile[key]?.trim())
 export const upcoming = state => state.interviews.filter(i => i.status === 'Scheduled' && Date.parse(i.at) >= Date.parse(now)).sort((a,b) => a.at.localeCompare(b.at))
-export const accessibleDrives = (state, record = academics) => (state.drives || drives).filter(d => openDrive(d) && eligible(d, record) && policyCheck(campusPolicy, accepted(state), d).pass)
+export const accessibleDrives = (state, record = state.academics || academics) => (state.drives || drives).filter(d => openDrive(d) && eligible(d, record) && policyCheck(state.policy || campusPolicy, accepted(state), d).pass)

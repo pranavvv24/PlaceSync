@@ -21,7 +21,8 @@ export default function PublicLayout() {
   return <>
     <a href="#public-main" className="skip-link btn btn-primary">Skip to content</a>
     <header className="border-b border-line bg-surface"><div className="site-width flex min-h-18 items-center justify-between gap-3">
-      <Link to="/" aria-label="PlaceSync home"><Brand /></Link>
+      <Link to="/" aria-label="PlaceSync home" className="site-brand-full shrink-0"><Brand /></Link>
+      <Link to="/" aria-label="PlaceSync home" className="site-brand-compact"><Brand compact /></Link>
       <nav aria-label="Platform" className="hidden items-center gap-5 xl:flex"><SectionLinks /></nav>
       <div className="flex items-center gap-3"><div className="hidden sm:block"><ThemeSwitcher /></div>
         <Link className="btn btn-ghost hidden sm:inline-flex" to="/login">Sign in</Link>

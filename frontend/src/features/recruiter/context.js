@@ -13,6 +13,7 @@ export const useRecruiter = () => {
     evaluations:recruiter.evaluations.filter(e=>authorized.has(e.applicationId)) }, student: {
     applications, interviews:state.student.interviews.filter(i=>authorized.has(i.applicationId)),
     offers:state.student.offers.filter(o=>authorized.has(o.applicationId)),
+    departments:Object.fromEntries(applications.map(a=>[a.studentId,state.officer.students.find(s=>s.id===a.studentId)?.department || 'Unknown'])),
     profile:{name:state.student.profile.name},
   } }
   return { state:view, recruiter:view.recruiter, drives, applications, dispatch }

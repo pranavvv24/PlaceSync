@@ -10,12 +10,12 @@ export default function PolicyImpact({ policy, offer }) {
   const rows = (state.drives || drives).filter(openDrive).map(item => {
     const current = policyCheck(policy, before, item)
     const scenario = policyCheck(policy, after, item)
-    const academic = eligible(item)
+    const academic = eligible(item, state.academics)
     return { id: item.id, title: `${companyFor(item).name} · ${item.title}`, before: academic && current.pass ? 'Eligible' : 'Restricted',
       after: academic && scenario.pass ? 'Eligible' : 'Restricted', reason: `${academic ? '' : 'Academic restrictions also apply. '}${scenario.reason}` }
   })
   const changed = rows.filter(row => row.before !== row.after)
-  return <><p className="my-3">Eligibility changes for {changed.length} of {rows.length} open drives. Existing applications remain on record.</p>
+  return <><p role="status" className="my-3">Eligibility changes for {changed.length} of {rows.length} open drives. Existing applications remain on record.</p>
     {changed.length > 0 && <ul className="mb-3 list-disc pl-5">{changed.map(row => <li key={row.id}>{row.title}: {row.before} → {row.after}</li>)}</ul>}
     <details><summary className="py-2 font-medium">Inspect all before-and-after checks</summary>
       <dl className="space-y-3 sm:hidden">{rows.map(row => <div key={row.id} className="border-t border-line pt-2"><dt className="font-medium">{row.title}</dt>

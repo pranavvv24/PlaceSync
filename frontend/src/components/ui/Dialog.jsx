@@ -35,7 +35,7 @@ export default function Dialog({ open, onClose, title, children, drawer = false 
       const rect = event.currentTarget.getBoundingClientRect()
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose()
     }}>
-    <div className="mb-5 flex items-center justify-between gap-3"><h2 id={id} className="!text-lg">{title}</h2><IconButton label="Close dialog" onClick={onClose}><X size={19} /></IconButton></div>
+    <div className="dialog-heading mb-5 flex items-center justify-between gap-3"><h2 id={id} className="!text-lg">{title}</h2><IconButton label="Close dialog" onClick={onClose}><X size={19} /></IconButton></div>
     {open && children}
   </dialog>
 }

@@ -1,0 +1,6 @@
+/* Student records remain real tables; the contained viewport scrolls on phones. */
+@media (max-width: 639px) {
+  .student-results .data-table { min-width: 720px; }
+  .student-results .data-table td:first-child,
+  .student-results .data-table th:first-child { min-width: 160px; }
+}

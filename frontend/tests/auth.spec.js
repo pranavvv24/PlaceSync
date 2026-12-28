@@ -18,8 +18,20 @@ test('sign in validates locally; visibility and remember preference do not creat
   await expect(password).toHaveAttribute('type', 'text')
   await page.getByRole('button', { name: 'Hide password' }).click()
   await page.getByLabel('Remember me').check()
+  // The in-memory check lasts 300 ms; observe its disabled state during submission
+  // rather than racing a locator against the completed draft message.
+  await page.evaluate(() => {
+    const button = document.querySelector('form button[type="submit"]')
+    window.__loginBusyObserved = new Promise(resolve => {
+      const observer = new MutationObserver(() => {
+        if (button.disabled) { observer.disconnect(); resolve(true) }
+      })
+      observer.observe(button, { attributes: true, attributeFilter: ['disabled'] })
+      setTimeout(() => { observer.disconnect(); resolve(false) }, 1000)
+    })
+  })
   await submit.click()
-  await expect(page.getByRole('button', { name: 'Checking draft' })).toBeDisabled()
+  expect(await page.evaluate(() => window.__loginBusyObserved)).toBe(true)
   await expect(page.getByRole('status')).toContainText('No sign-in took place')
   expect(writes).toEqual([])
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'placesync.theme').concat(Object.keys(sessionStorage)))).toEqual([])
@@ -44,7 +56,9 @@ test('student password confirmation, officer and recruiter access requests are s
   await page.getByRole('button', { name: 'Check registration draft' }).click()
   await expect(page.getByRole('status')).toContainText('No account was created')
   for (const role of ['Placement officer', 'Recruiter']) {
-    await page.getByLabel(role, { exact: true }).check()
+    // Changing intent replaces the form through the URL; re-query the radio after navigation.
+    await page.getByLabel(role, { exact: true }).click()
+    await expect(page.getByLabel(role, { exact: true })).toBeChecked()
     await expect(page.locator('input[type=password]')).toHaveCount(0)
     await page.getByLabel('Official work email').fill('office@example.test')
     if (role === 'Recruiter') {
@@ -55,7 +69,8 @@ test('student password confirmation, officer and recruiter access requests are s
     await page.getByRole('button', { name: 'Preview access request' }).click()
     await expect(page.getByRole('status')).toContainText('no access request was sent')
   }
-  await page.getByLabel('Student', { exact: true }).check()
+  await page.getByLabel('Student', { exact: true }).click()
+  await expect(page.getByLabel('Student', { exact: true })).toBeChecked()
   await expect(page.locator('[name=newPassword]')).toHaveValue('')
 })
 

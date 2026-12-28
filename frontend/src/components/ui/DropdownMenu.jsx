@@ -20,7 +20,7 @@ export default function DropdownMenu({ label, children, items }) {
       onClick={() => setOpen(!open)} onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true) } }}>
       {children || label}<ChevronDown size={14} />
     </Button>
-    {open && <div id={id} role="menu" aria-label={label} className="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-line bg-surface p-1 shadow-[var(--shadow-overlay)]"
+    {open && <div id={id} role="menu" aria-label={label} className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,24rem)] w-56 overflow-y-auto rounded-lg border border-line bg-surface-elevated p-1 shadow-[var(--shadow-overlay)]"
       onKeyDown={event => {
         if (event.key === 'Escape') { event.preventDefault(); close(); return }
         const buttons = [...event.currentTarget.querySelectorAll('[role="menuitem"]')]

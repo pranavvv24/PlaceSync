@@ -1,4 +1,5 @@
 .site-width { width: min(100% - 2.5rem, 76rem); margin-inline: auto; }
+.site-brand-compact { display: none; }
 #public-main:focus { outline: none; }
 .hero-grid { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(3rem, 6vw, 6rem); }
 .hero-title { font-size: clamp(2.2rem, 4.3vw, 3.75rem); line-height: 1.08; letter-spacing: -.05em; }
@@ -20,6 +21,10 @@ nav a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .auth-form { max-width: 32rem; width: 100%; justify-self: center; }
 .auth-aside { display: none; background: var(--brand-soft); padding: 2.5rem; border-radius: var(--radius-card); }
 .form-feedback:not(:empty) { margin-top: .75rem; padding: .85rem; border-left: 3px solid var(--brand-text); background: var(--brand-soft); }
+@media (max-width: 359px) {
+  .site-brand-full { display: none; }
+  .site-brand-compact { display: inline-flex; flex-shrink: 0; }
+}
 @media (min-width: 900px) {
   .hero-grid { grid-template-columns: 1.2fr 1fr; }
   .role-row { grid-template-columns: 1fr 3fr auto; gap: 2rem; }

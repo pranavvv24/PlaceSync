@@ -154,7 +154,7 @@ export function demoCommand(state, action) {
       if (action.type !== 'assessment/complete' && assessment.status !== 'Scheduled') return fail(state, 'Completed assessment cannot be changed.')
       if (action.type === 'assessment/assign' && assessment.applicationIds.includes(candidate.id)) return fail(state, 'Already assigned.')
       if (['assessment/attendance', 'assessment/result'].includes(action.type) && !assessment.applicationIds.includes(candidate.id)) return fail(state, 'Assign the candidate first.')
-      if (action.type === 'assessment/result' && (action.score === '' || !Number.isFinite(Number(action.score)) || Number(action.score) < 0 || Number(action.score) > assessment.maximum || r.assessmentResults.some(item => item.assessmentId === assessment.id && item.applicationId === candidate.id))) return fail(state, 'Enter a unique score within the assessment maximum.')
+      if (action.type === 'assessment/result' && (action.score == null || action.score === '' || !Number.isFinite(Number(action.score)) || Number(action.score) < 0 || Number(action.score) > assessment.maximum || r.assessmentResults.some(item => item.assessmentId === assessment.id && item.applicationId === candidate.id))) return fail(state, 'Enter a unique score within the assessment maximum.')
       const assessments = r.assessments.map(item => item.id !== assessment.id ? item : { ...item,
         ...(action.type === 'assessment/assign' ? { applicationIds:[...item.applicationIds,candidate.id] } : {}),
         ...(action.type === 'assessment/attendance' ? { attendance:{...item.attendance,[candidate.id]:!!action.present} } : {}),
@@ -228,9 +228,10 @@ export function demoCommand(state, action) {
       if (state.student.offers.some(o => o.applicationId === app.id)) return fail(state,'An offer already exists for this application.')
       if (!money(action.fixed) || Number(action.fixed) <= 0 || !money(action.variable)) return fail(state,'Enter positive fixed and nonnegative variable annual INR.')
       const annual = Number(action.fixed) + Number(action.variable)
-      if (!policyCheck('higher',state.student.offers.filter(o => o.status === 'Accepted').map(o => o.fixed+o.variable),{annual}).pass) return fail(state,'Institutional offer policy blocks this compensation.')
+      if (!policyCheck(state.officer?.policies?.find(p => p.id === state.officer.activePolicyId)?.mode || 'higher',
+        state.student.offers.filter(o => o.status === 'Accepted').map(o => o.fixed+o.variable),{annual, dream: drive.dream}).pass) return fail(state,'Institutional offer policy blocks this compensation.')
       const id = nextId(state.student.offers,'offer-recruiter')
-      const offer = {id,applicationId:app.id,status:'Pending',fixed:Number(action.fixed),variable:Number(action.variable),
+      const offer = {id,applicationId:app.id,status:'Pending',fixed:Number(action.fixed),variable:Number(action.variable),issuedAt:now,
         deadline:action.deadline || '2027-02-21T17:00:00+05:30',joins:action.joins || '2027-07-01T09:00:00+05:30'}
       if (Date.parse(offer.deadline) <= Date.parse(now) || Date.parse(offer.joins) <= Date.parse(offer.deadline)) return fail(state,'Use a future deadline and later joining date.')
       const offers = [...state.student.offers,offer]

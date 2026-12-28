@@ -1,0 +1,260 @@
+[
+  {
+    "theme": "light",
+    "route": "/design-system",
+    "result": [
+      {
+        "name": "text",
+        "foreground": "rgb(15, 23, 42)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 17.85
+      },
+      {
+        "name": "secondary",
+        "foreground": "rgb(82, 96, 120)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 6.36
+      },
+      {
+        "name": "button",
+        "foreground": "rgb(255, 255, 255)",
+        "background": "rgb(79, 70, 229)",
+        "ratio": 6.29
+      },
+      {
+        "name": "danger",
+        "foreground": "rgb(255, 255, 255)",
+        "background": "rgb(185, 28, 28)",
+        "ratio": 6.47
+      },
+      {
+        "name": "input",
+        "foreground": "rgb(15, 23, 42)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 17.85
+      },
+      {
+        "name": "placeholder",
+        "foreground": "rgb(82, 96, 120)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 6.36
+      },
+      {
+        "name": "control-border",
+        "foreground": "rgb(123, 138, 159)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 3.51
+      },
+      {
+        "name": "focus-ring",
+        "foreground": "rgb(79, 70, 229)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 6.29,
+        "visible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "name": "header",
+        "foreground": "rgb(82, 96, 120)",
+        "background": "rgb(241, 245, 249)",
+        "ratio": 5.8
+      },
+      {
+        "name": "success",
+        "foreground": "rgb(4, 120, 87)",
+        "background": "rgb(236, 253, 245)",
+        "ratio": 5.21
+      },
+      {
+        "name": "warning",
+        "foreground": "rgb(146, 64, 14)",
+        "background": "rgb(255, 251, 235)",
+        "ratio": 6.84
+      },
+      {
+        "name": "error",
+        "foreground": "rgb(185, 28, 28)",
+        "background": "rgb(254, 242, 242)",
+        "ratio": 5.91
+      },
+      {
+        "name": "info",
+        "foreground": "rgb(29, 78, 216)",
+        "background": "rgb(239, 246, 255)",
+        "ratio": 6.16
+      }
+    ]
+  },
+  {
+    "theme": "light",
+    "route": "/student/placement-trends",
+    "result": [
+      {
+        "name": "nav",
+        "foreground": "rgb(71, 85, 105)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 7.58
+      },
+      {
+        "name": "chart-axis",
+        "foreground": "rgb(71, 85, 105)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 7.58
+      },
+      {
+        "name": "chart-primary",
+        "foreground": "rgb(79, 70, 229)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 6.29
+      }
+    ]
+  },
+  {
+    "theme": "light",
+    "route": "/preview/student",
+    "result": [
+      {
+        "name": "chart-secondary",
+        "foreground": "rgb(125, 137, 172)",
+        "background": "rgb(255, 255, 255)",
+        "ratio": 3.47
+      },
+      {
+        "name": "neutral",
+        "foreground": "rgb(71, 85, 105)",
+        "background": "rgb(241, 245, 249)",
+        "ratio": 6.92
+      }
+    ]
+  },
+  {
+    "theme": "dark",
+    "route": "/design-system",
+    "result": [
+      {
+        "name": "text",
+        "foreground": "rgb(245, 245, 245)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 17.06
+      },
+      {
+        "name": "secondary",
+        "foreground": "rgb(179, 179, 179)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 8.87
+      },
+      {
+        "name": "button",
+        "foreground": "rgb(255, 255, 255)",
+        "background": "rgb(79, 70, 229)",
+        "ratio": 6.29
+      },
+      {
+        "name": "danger",
+        "foreground": "rgb(255, 255, 255)",
+        "background": "rgb(185, 28, 28)",
+        "ratio": 6.47
+      },
+      {
+        "name": "input",
+        "foreground": "rgb(245, 245, 245)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 17.06
+      },
+      {
+        "name": "placeholder",
+        "foreground": "rgb(179, 179, 179)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 8.87
+      },
+      {
+        "name": "control-border",
+        "foreground": "rgb(133, 142, 158)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 5.63
+      },
+      {
+        "name": "focus-ring",
+        "foreground": "rgb(165, 180, 252)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 9.33,
+        "visible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      {
+        "name": "header",
+        "foreground": "rgb(179, 179, 179)",
+        "background": "rgb(26, 32, 42)",
+        "ratio": 7.8
+      },
+      {
+        "name": "success",
+        "foreground": "rgb(110, 231, 183)",
+        "background": "rgb(16, 53, 47)",
+        "ratio": 8.76
+      },
+      {
+        "name": "warning",
+        "foreground": "rgb(252, 211, 77)",
+        "background": "rgb(59, 43, 25)",
+        "ratio": 9.42
+      },
+      {
+        "name": "error",
+        "foreground": "rgb(252, 165, 165)",
+        "background": "rgb(64, 30, 43)",
+        "ratio": 7.69
+      },
+      {
+        "name": "info",
+        "foreground": "rgb(147, 197, 253)",
+        "background": "rgb(25, 47, 80)",
+        "ratio": 7.45
+      }
+    ]
+  },
+  {
+    "theme": "dark",
+    "route": "/student/placement-trends",
+    "result": [
+      {
+        "name": "nav",
+        "foreground": "rgb(163, 163, 163)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 7.37
+      },
+      {
+        "name": "chart-axis",
+        "foreground": "rgb(163, 163, 163)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 7.37
+      },
+      {
+        "name": "chart-primary",
+        "foreground": "rgb(129, 140, 248)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 6.23
+      }
+    ]
+  },
+  {
+    "theme": "dark",
+    "route": "/preview/student",
+    "result": [
+      {
+        "name": "chart-secondary",
+        "foreground": "rgb(104, 115, 156)",
+        "background": "rgb(16, 19, 25)",
+        "ratio": 4
+      },
+      {
+        "name": "neutral",
+        "foreground": "rgb(163, 163, 163)",
+        "background": "rgb(26, 32, 42)",
+        "ratio": 6.48
+      }
+    ]
+  }
+]

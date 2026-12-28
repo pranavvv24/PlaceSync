@@ -4,8 +4,9 @@ import { Button } from './Button'
 
 export function Card({ title, description, action, children, className = '' }) {
   return <section className={`panel ${className}`}>
-    {(title || action) && <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="!text-base">{title}</h2>{description && <p className="mt-1 text-xs text-secondary">{description}</p>}</div>{action}
+    {(title || description || action) && <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      {(title || description) && <div>{title && <h2 className="!text-base">{title}</h2>}
+        {description && <p className="mt-1 text-[length:var(--text-support)] text-secondary">{description}</p>}</div>}{action}
     </div>}{children}
   </section>
 }
@@ -13,8 +14,8 @@ export function BentoGrid({ children, className = '' }) { return <div className=
 export function MetricCard({ label, value, note, icon: Icon, className = '' }) {
   return <section className={`panel ${className}`}>
     <div className="flex items-center justify-between gap-3 text-secondary"><h2 className="!text-sm !font-medium">{label}</h2>{Icon && <Icon size={19} />}</div>
-    <p className="mt-3 text-[32px] font-semibold leading-none tracking-tight tabular-nums">{value}</p>
-    <p className="mt-3 text-xs text-secondary">{note}</p>
+    <p className="mt-3 text-[2rem] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
+    {note && <p className="mt-3 text-[length:var(--text-support)] text-secondary">{note}</p>}
   </section>
 }
 export function StatusBadge({ tone = 'neutral', children }) {
@@ -45,10 +46,10 @@ export function EmptyState({ title = 'No opportunities found', description = 'Tr
   return <div className="flex flex-col items-center px-4 py-8 text-center"><Inbox size={27} className="mb-3 text-secondary" />
     <h3>{title}</h3><p className="mt-2 max-w-sm text-sm text-secondary">{description}</p>{action && <div className="mt-4">{action}</div>}</div>
 }
-export function ErrorState({ onRetry }) {
+export function ErrorState({ onRetry, title = 'Unable to load opportunities', description = 'Illustrative error state. Try the demonstration again.' }) {
   return <div role="alert" className="rounded-lg border border-line p-5">
-    <AlertCircle size={22} className="mb-3 text-[var(--error-text)]" /><h3>Unable to load opportunities</h3>
-    <p className="mb-4 mt-2 text-sm text-secondary">Illustrative error state. Try the demonstration again.</p>
-    <Button variant="outline" onClick={onRetry}>Try again</Button>
+    <AlertCircle size={22} className="mb-3 text-[var(--error-text)]" /><h3>{title}</h3>
+    <p className="mb-4 mt-2 text-sm text-secondary">{description}</p>
+    {onRetry && <Button variant="outline" onClick={onRetry}>Try again</Button>}
   </div>
 }

@@ -1,9 +1,10 @@
+import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, StatusBadge } from '../../components/ui/Display'
 import { DataTable, Pagination } from '../../components/ui/DataTable'
 import { SearchInput } from '../../components/ui/Forms'
-import { academics, companyFor, date, driveById, drives, lpa, now } from '../../features/student/data'
+import { companyFor, date, driveById, drives, lpa, now } from '../../features/student/data'
 import { accessibleDrives, applyBlock, eligible, openDrive, skillName, upcoming } from '../../features/student/rules'
 import { useStudent } from '../../features/student/context'
 import { Choice, Confirm, Criteria, Missing, Page, StudentLink } from '../../features/student/UI'
@@ -24,7 +25,8 @@ function useQuery() {
 function ListResults({ title, rows, columns, query }) {
   const pages = Math.ceil(rows.length / 3)
   const page = Math.min(pages, Math.max(1, parseInt(query.get('page'), 10) || 1))
-  return <Card><p aria-live="polite" className="mb-3 text-muted">{rows.length} matching records</p>
+  return <Card className="student-results"><p aria-live="polite" className="mb-3 font-medium">{rows.length} matching records</p>
+    {rows.length > 0 && <p className="mb-2 text-[length:var(--text-support)] text-secondary sm:hidden">Scroll the table sideways for more columns.</p>}
     {rows.length ? <><DataTable caption={title} rows={rows.slice((page - 1) * 3, page * 3)} columns={columns} />
       <Pagination page={page} totalPages={pages} onChange={n => query.change('page', String(n))} /></> :
       <EmptyState title="No matching records" description="Try another search or clear the filters." action={<Button variant="outline" onClick={query.clear}>Show all records</Button>} />}</Card>
@@ -37,13 +39,17 @@ function includesSearch(d, query) {
 }
 export function DrivesPage() {
   const { state } = useStudent()
+  const academics = state.academics
+  const [showFilters, setShowFilters] = useState(false)
   const query = useQuery()
   const { get } = query
   const allDrives = state.drives || drives
   const allowed = new Set(accessibleDrives(state).map(d => d.id))
   const rows = allDrives.filter(d => {
     const days = (Date.parse(d.deadline) - Date.parse(now)) / 86400000
-    return includesSearch(d, get('q')) && (!get('role') || d.role === get('role')) && (!get('location') || d.location === get('location')) &&
+    return includesSearch(d, get('q')) && (!get('company') || companyFor(d).name === get('company')) &&
+      (!get('department') || d.criteria.departments?.includes(get('department'))) &&
+      (!get('role') || d.role === get('role')) && (!get('location') || d.location === get('location')) &&
       (!get('type') || d.type === get('type')) && (!get('eligibility') || allowed.has(d.id) === (get('eligibility') === 'Eligible and open')) &&
       (!get('pay') || (get('pay') === 'Under 9 LPA' ? d.annual < 900000 : d.annual >= 900000)) &&
       (!get('deadline') || (get('deadline') === 'Closed' ? days < 0 : days >= 0 && days <= Number(get('deadline'))))
@@ -53,20 +59,26 @@ export function DrivesPage() {
     return Number(openDrive(b)) - Number(openDrive(a)) || a.deadline.localeCompare(b.deadline)
   })
   return <Page title="Placement drives" intro="Explore fictional openings, compare requirements and check application deadlines. Annual compensation includes variable pay.">
-    <Card><SearchInput label="Search company or role" placeholder="Search company or role" value={get('q')} onChange={e => query.change('q', e.target.value)} />
-      <div className="my-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <Card><div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+      <SearchInput label="Search company or role" placeholder="Search company or role" value={get('q')} onChange={e => query.change('q', e.target.value)} />
+      <Choice label="Sort drives" value={get('sort')} options={[[ '', 'Nearest open deadline'], 'Highest compensation', 'Company name']} onChange={v => query.change('sort', v)} /></div>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><Button className="sm:hidden" variant="outline" aria-expanded={showFilters} aria-controls="drive-filters"
+        onClick={() => setShowFilters(!showFilters)}>{showFilters ? 'Hide filters' : 'More filters'}{['company','department','eligibility','role','location','type','pay','deadline'].filter(k => get(k)).length ? ` (${['company','department','eligibility','role','location','type','pay','deadline'].filter(k => get(k)).length} active)` : ''}</Button>
+        <Button variant="ghost" onClick={query.clear}>Clear filters</Button></div>
+      <div id="drive-filters" className={`mt-4 gap-3 sm:grid-cols-2 xl:grid-cols-4 ${showFilters ? 'grid' : 'hidden sm:grid'}`}>
         <Filter label="Eligibility" name="eligibility" values={['Eligible and open', 'Restricted or closed']} query={query} />
+        <Filter label="Company" name="company" values={[...new Set(allDrives.map(d => companyFor(d).name))]} query={query} />
+        <Filter label="Eligible department" name="department" values={[...new Set(allDrives.flatMap(d => d.criteria.departments || []))]} query={query} />
         {['role', 'location', 'type'].map((key, i) => <Filter key={key} name={key} label={['Job role', 'Location', 'Employment type'][i]} values={[...new Set(allDrives.map(d => d[key]))]} query={query} />)}
         <Filter name="pay" label="Compensation range" values={['Under 9 LPA', '9 LPA and above']} query={query} />
         <Filter name="deadline" label="Deadline" values={[[7, 'Within 7 days'], [14, 'Within 14 days'], 'Closed']} query={query} />
-        <Choice label="Sort drives" value={get('sort')} options={[[ '', 'Nearest open deadline'], 'Highest compensation', 'Company name']} onChange={v => query.change('sort', v)} />
-      </div><Button variant="ghost" onClick={query.clear}>Clear filters</Button></Card>
+      </div></Card>
     <ListResults title="Placement drives" rows={rows} query={query} columns={[
-      { key: 'title', label: 'Opportunity', render: d => <><StudentLink path={`drives/${d.id}`}>{companyFor(d).name}</StudentLink><p>{d.title}</p></> },
+       { key: 'title', label: 'Opportunity', render: d => <><StudentLink path={`drives/${d.id}`}>{companyFor(d).name}</StudentLink><p className="font-medium">{d.title}</p></> },
       { key: 'location', label: 'Terms', render: d => <>{lpa(d.annual)}<p>{d.location} · {d.type}</p></> },
       { key: 'skills', label: 'Required skills', render: d => d.skills.map(skillName).join(', ') || 'None specified' },
       { key: 'deadline', label: 'Closes (IST)', render: d => date(d.deadline) },
-      { key: 'fit', label: 'Access', render: d => <StatusBadge tone={allowed.has(d.id) ? 'success' : 'neutral'}>{!openDrive(d) ? 'Closed' : allowed.has(d.id) ? 'Eligible' : 'Restricted'}</StatusBadge> },
+       { key: 'fit', label: 'Access', render: d => <StatusBadge tone={allowed.has(d.id) ? 'success' : 'neutral'}>{!openDrive(d) ? 'Closed' : allowed.has(d.id) ? 'Eligible' : !academics.verified ? 'Verification pending' : 'Restricted'}</StatusBadge> },
       { key: 'app', label: 'Application', render: d => state.applications.find(a => a.driveId === d.id)?.status || 'Not applied' },
     ]} />
   </Page>
@@ -74,18 +86,31 @@ export function DrivesPage() {
 export function DrivePage() {
   const { driveId } = useParams()
   const { state } = useStudent()
+  const academics = state.academics
   const item = state.drives?.find(d => d.id === driveId) || driveById(driveId)
   if (!item) return <Missing title="Drive not found" path="drives" />
   const block = applyBlock(state, item)
   const app = state.applications.find(a => a.driveId === driveId)
   return <Page title={item.title} intro={`${companyFor(item).name} · ${item.location} · ${item.type}`}>
-    <Card title="Opportunity brief"><p>{companyFor(item).overview} {item.description}</p><p className="my-3 font-semibold">{lpa(item.annual)} · Annual INR</p>
-      <p>Skills: {item.skills.map(skillName).join(', ') || 'None specified'}</p><p>Open {date(item.opened)} through {date(item.deadline, true)} IST.</p></Card>
-    <Card title="Explainable eligibility"><p className="mb-4">Verified record · {eligible(item) ? 'Academic criteria met' : 'Academic restrictions apply'}. Application deadlines and offer policy are checked separately.</p><Criteria record={academics} drive={item} /></Card>
-    <Card title="Recruitment rounds"><ol className="list-decimal space-y-2 pl-5">{item.rounds.map(r => <li key={r}>{r}</li>)}</ol></Card>
-    <Card title="Application instructions"><p className="mb-3">Review the criteria, then confirm to add one application to your demo workspace. No information is sent to the company.</p>
-      <Confirm label="Apply in demo" disabled={!!block} action={{ type: 'apply', id: item.id }} feedback="Demo application added. Nothing was submitted.">Add an application for {item.title} at {companyFor(item).name}?</Confirm>
-      {block && <p className="mt-2 text-muted">{block}</p>}{app && <StudentLink path={`applications/${app.id}`}>View application timeline</StudentLink>}</Card>
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Card title="Company and role"><p className="text-muted">{companyFor(item).overview}</p><h3 className="mt-4">Responsibilities</h3><p>{item.description}</p>
+        <h3 className="mt-4">Required skills</h3><p>{item.skills.map(skillName).join(', ') || 'None specified'}</p>
+        <p className="mt-2 text-muted">Preferred skills are not specified for this demonstration opening.</p></Card>
+      <Card title="Terms and important dates"><dl className="space-y-3">
+        <div><dt className="text-secondary">Annual compensation</dt><dd className="font-semibold">{lpa(item.annual)}</dd></div>
+        <div><dt className="text-secondary">Location and employment</dt><dd>{item.location} · {item.type}</dd></div>
+        <div><dt className="text-secondary">Applications open</dt><dd>{date(item.opened, true)} IST</dd></div>
+        <div><dt className="text-secondary">Apply by</dt><dd>{date(item.deadline, true)} IST</dd></div>
+      </dl></Card>
+    </div>
+    <Card title="Explainable eligibility"><div className="flex flex-wrap items-center gap-3">
+      <StatusBadge tone={block ? 'warning' : 'success'}>{!academics.verified ? 'Verification pending' : !openDrive(item) ? 'Closed' : eligible(item, academics) ? block ? 'Restricted by policy or prior application' : 'Eligible' : 'Academic criteria not met'}</StatusBadge>
+      <span className="text-muted">{eligible(item, academics) ? 'Academic criteria met. ' : 'Academic restrictions apply. '}{block || 'Verified academics, open deadline and sample campus policy permit an application.'}</span></div>
+      <p className="my-4">Review the criteria, then confirm a local demo application. Nothing is sent to the company.</p>
+      <div className="flex flex-wrap items-center gap-4"><Confirm label="Apply in demo" disabled={!!block} action={{ type: 'apply', id: item.id }} feedback="Demo application added. Nothing was submitted.">Add an application for {item.title} at {companyFor(item).name}?</Confirm>
+        {app && <StudentLink path={`applications/${app.id}`}>View application timeline</StudentLink>}</div></Card>
+    <Card title="Academic eligibility" description="Verified institution record; a hypothetical change here never edits it."><Criteria record={academics} drive={item} /></Card>
+    <Card title="Recruitment stages"><ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{item.rounds.map((r, index) => <li key={r} className="border-l-2 border-line pl-3"><span className="text-secondary">{index + 1}. </span>{r}</li>)}</ol></Card>
   </Page>
 }
 function nextAction(a, drive) {
@@ -119,16 +144,18 @@ export function ApplicationPage() {
   const drive = state.drives?.find(d => d.id === app.driveId) || driveById(app.driveId)
   const interviews = state.interviews.filter(i => i.applicationId === app.id)
   return <Page title="Application timeline" intro={`${companyFor(drive).name} · ${drive.title} · ${app.status}`}>
-    <Card title="Recruitment timeline"><ol className="divide-y divide-line">{drive.rounds.map((round, index) => {
+    <Card title="Current position" action={<StatusBadge tone={app.status === 'Active' ? 'info' : 'neutral'}>{app.status}</StatusBadge>}>
+      <p className="font-medium">Next action: {nextAction(app, drive)}</p><p className="mt-2 text-muted">Applied {date(app.at, true)} IST · Stages are milestones, not a completion percentage.</p>
+      <div className="mt-3 flex flex-wrap gap-4"><StudentLink path={`drives/${drive.id}`}>View placement drive</StudentLink>
+      {app.status === 'Active' && <Confirm label="Withdraw application" action={{ type: 'withdraw', id: app.id }} feedback="Application withdrawn in the demo.">Retain this timeline, cancel scheduled interviews and prevent reapplication to this drive?</Confirm>}</div></Card>
+    <div className="grid items-start gap-5 lg:grid-cols-2"><Card title="Recruitment stages"><ol className="divide-y divide-line">{drive.rounds.map((round, index) => {
       let status = 'Upcoming'
       if (index < app.stage || app.status === 'Offered') status = 'Completed'
       else if (index === app.stage) status = app.status === 'Active' ? 'Current' : app.status
       else if (app.status !== 'Active') status = 'Not reached'
       return <li key={round} className="flex flex-wrap justify-between gap-2 py-3"><span>{index + 1}. {round}</span><StatusBadge>{status}</StatusBadge></li>
-    })}</ol><p className="mt-3">Next action: {nextAction(app, drive)}</p></Card>
-    <Card title="Status history"><ol className="space-y-2">{app.history.map((h, i) => <li key={i}>{date(h.at, true)} IST · {h.label}</li>)}</ol></Card>
-    <Card title="Linked interviews">{interviews.length ? interviews.map(i => <p key={i.id}>{drive.rounds[i.round]} · {date(i.at, true)} IST · {i.venue} · {i.status}</p>) : 'No interviews recorded.'}</Card>
-    <div className="flex flex-wrap items-center gap-4"><StudentLink path={`drives/${drive.id}`}>View placement drive</StudentLink>
-      {app.status === 'Active' && <Confirm label="Withdraw application" action={{ type: 'withdraw', id: app.id }} feedback="Application withdrawn in the demo.">Retain this timeline, cancel scheduled interviews and prevent reapplication to this drive?</Confirm>}</div>
+     })}</ol></Card>
+    <Card title="Status history"><ol className="space-y-3">{app.history.map((h, i) => <li key={i} className="border-l-2 border-line pl-3"><span className="text-[length:var(--text-support)] text-secondary">{date(h.at, true)} IST</span><p>{h.label}</p></li>)}</ol></Card></div>
+    <Card title="Linked interviews">{interviews.length ? interviews.map(i => <p key={i.id} className="py-2">{drive.rounds[i.round]} · {date(i.at, true)} IST · {i.venue} · <StatusBadge>{i.status}</StatusBadge></p>) : 'No interviews recorded.'}</Card>
   </Page>
 }

@@ -1,67 +1,186 @@
-﻿import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, MetricCard, StatusBadge, BentoGrid } from '../../components/ui/Display'
-import { DataTable } from '../../components/ui/DataTable'
-import { Input, SearchInput, Select } from '../../components/ui/Forms'
-import { academics, companyFor, date, drives, lpa } from '../../features/student/data'
-import { useStudent } from '../../features/student/context'
+import { DataTable, Pagination } from '../../components/ui/DataTable'
+import { FormField, SearchInput, Select } from '../../components/ui/Forms'
+import { useDemo } from '../../features/demo/context'
 import { useOfficer } from '../../features/officer/context'
-import { eligible } from '../../features/student/rules'
+import { companyFor, date, lpa } from '../../features/student/data'
+import { now } from '../../features/student/data'
+import { officerMetrics } from '../../features/recruiter/commands'
+import { DashboardActionList, DashboardActivityList } from '../../components/shared/DashboardSections'
 import ApprovalQueues from './ApprovalQueues'
 import OfficerOperations from './OfficerOperations'
+import WorkspacePage from '../../components/shared/WorkspacePage'
+import AcademicEditor from './AcademicEditor'
+import { StudentImport, Policies, Announcements } from './OfficerAdministration'
 
-const students = [
-  { id:'lantern-demo-student', name:'Mira Vale', registration:'LV-DEMO-027', department:'Computer Science', year:2027, cgpa:8.03, active:0, verification:'Verified' },
-  { id:'student-002', name:'Ishan Rao', registration:'LV-DEMO-041', department:'Electronics', year:2027, cgpa:8.42, active:0, verification:'Pending' },
-  { id:'student-003', name:'Nisha Sen', registration:'LV-DEMO-052', department:'Computer Science', year:2027, cgpa:7.61, active:1, verification:'Correction required' },
-  { id:'student-004', name:'Kabir Shah', registration:'LV-DEMO-063', department:'Electronics', year:2026, cgpa:8.91, active:0, verification:'Verified' },
-  { id:'student-005', name:'Tara Bose', registration:'LV-DEMO-079', department:'Computer Science', year:2027, cgpa:7.98, active:0, verification:'Rejected' },
-]
-const rows = (items, cols) => <DataTable rows={items} columns={cols} />
-const link = (path, text) => <Link className="text-link" to={`/officer/${path}`}>{text}</Link>
-function Page({ title, intro, children }) { return <div className="space-y-6"><header><p className="eyebrow mb-2">Placement operations</p><h1>{title}</h1><p className="mt-2 max-w-3xl text-muted">{intro}</p></header>{children}</div> }
-function TablePage({ title, intro, children, search = true }) { const [q,setQ] = useState(''); return <Page title={title} intro={intro}>{search && <Card><SearchInput label="Search records" placeholder="Search records" value={q} onChange={e=>setQ(e.target.value)}/></Card>}{children(q.toLowerCase())}</Page> }
+const root = '/officer/'
+const link = (path, text) => <Link className="text-link" to={`${root}${path}`}>{text}</Link>
+const badge = value => <StatusBadge tone={['Verified', 'Approved', 'Published', 'Active'].includes(value) ? 'success' : ['Rejected', 'Correction required'].includes(value) ? 'error' : 'warning'}>{value}</StatusBadge>
+const field = (label, value, set, values) => <FormField label={label}>{props => <Select {...props} value={value} onChange={e => set(e.target.value)}>{values.map(v => <option key={v} value={v}>{v}</option>)}</Select>}</FormField>
+function Page({ title, intro, children }) { return <WorkspacePage title={title} intro={intro} context="Placement operations">{children}</WorkspacePage> }
+function Directory({ title, intro, rows, columns, filters, caption, action, embedded = false }) {
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [showFilters, setShowFilters] = useState(false)
+  const filtersId = `${caption.toLowerCase().replaceAll(' ', '-')}-filters`
+  const matches = rows.filter(row => Object.values(row).some(value => typeof value === 'string' && value.toLowerCase().includes(query.toLowerCase())) && (!filters?.accept || filters.accept(row)))
+  const count = Math.max(1, Math.ceil(matches.length / 8))
+  const content = <>
+    <div className="flex flex-wrap items-end gap-3"><div className="min-w-[min(100%,18rem)] flex-1"><label className="mb-2 block text-sm font-medium" htmlFor={`${caption}-search`}>Search {title.toLowerCase()}</label><SearchInput id={`${caption}-search`} value={query} onChange={e => { setQuery(e.target.value); setPage(1) }} /></div>{action}</div>
+    <p className="text-sm text-secondary" aria-live="polite">{matches.length} {matches.length === 1 ? 'record' : 'records'} shown in this synthetic workspace{filters?.summary && ` · ${filters.summary}`}</p>
+    {filters?.control && <><Button className="sm:hidden" variant="outline" aria-expanded={showFilters} aria-controls={filtersId} onClick={() => setShowFilters(!showFilters)}>{showFilters ? 'Hide filters' : 'Show filters'}{filters.active ? ` · ${filters.active} active` : ''}</Button>
+      <div id={filtersId} className={`${showFilters ? 'flex' : 'hidden'} flex-wrap items-end gap-3 sm:flex`}>{filters.control(() => setPage(1))}<Button variant="ghost" onClick={() => { setQuery(''); filters.reset(); setPage(1) }}>Reset filters</Button></div></>}
+    <section aria-label={caption} className="space-y-2">
+      <DataTable caption={caption} rows={matches.slice((page - 1) * 8, page * 8)} columns={columns} />
+      {count > 1 && <Pagination page={page} totalPages={count} onChange={setPage}/>}</section>
+  </>
+  return embedded ? content : <Page title={title} intro={intro}><div className="space-y-3">{content}</div></Page>
+}
 function Dashboard() {
-  const { state } = useStudent()
-  const active = state.applications.filter(a=>a.status==='Active').length
-  return <Page title="Officer dashboard" intro="A synthetic institutional overview of placement operations. Counts are derived from the demonstration records.">
-    <BentoGrid><MetricCard label="Registered students" value="5" detail="5 active in current cohort"/><MetricCard label="Verified students" value="2" detail="2 of 5 current records"/><MetricCard label="Pending verification" value="3" detail="Pending, correction or rejected"/><MetricCard label="Eligible students" value="4" detail="Across open drives"/><MetricCard label="Active drives" value={drives.filter(d=>d.deadline >= '2027-02-14').length} detail="Published and accepting applications"/><MetricCard label="Participating companies" value="5" detail="Distinct companies"/><MetricCard label="Active applications" value={active} detail="Current recruitment process"/><MetricCard label="Students with offers" value="2" detail="Distinct students, not total offers"/><MetricCard label="Placement rate" value="40%" detail="2 placed / 5 registered"/></BentoGrid>
-    <div className="grid gap-6 xl:grid-cols-2"><Card title="Department performance"><DataTable rows={[{id:'cs',department:'Computer Science',placed:'1 / 3',rate:'33%'},{id:'ec',department:'Electronics',placed:'1 / 2',rate:'50%'}]} columns={['department','placed','rate'].map((key,i)=>({key,label:['Department','Placed / registered','Rate'][i]}))}/></Card><Card title="Recruitment pipeline"><DataTable rows={['Applications','Eligibility screening','Technical interview','Offers'].map((stage,i)=>({id:stage,stage,count:[4,3,1,2][i],change:['+3 this week','+1 this week','1 upcoming','2 received'][i]}))} columns={[{key:'stage',label:'Stage'},{key:'count',label:'Candidates'},{key:'change',label:'Activity'}]}/></Card></div>
-    <Card title="Pending administrative actions"><ul className="space-y-3"><li>{link('verification','Review 3 academic verification records')}</li><li>{link('students/import','Import the next cohort from CSV')}</li><li>{link('drives/create','Create a placement drive')}</li><li>{link('reports','Generate a placement report')}</li></ul></Card>
+  const { state } = useDemo()
+  const students = state.officer.students.filter(s => !s.archived)
+  const verified = students.filter(s => s.verification === 'Verified').length
+  const pending = students.filter(s => s.verification !== 'Verified').length
+  const metrics = officerMetrics(state)
+  const drives = state.student.drives.filter(d => d.deadline >= '2027-02-14')
+  const reviews = state.recruiter.drives.filter(d => ['Pending approval', 'Approved'].includes(d.status))
+  const participation = state.recruiter.institutions.filter(i => i.status === 'Pending')
+  const interviews = state.student.interviews.filter(i => i.status === 'Scheduled' && Date.parse(i.at) >= Date.parse(now))
+  const activity = state.officer.activity.slice(0, 5).map(a => ({ ...a, at: a.at.includes('T') ? `${date(a.at, true)} IST` : a.at }))
+  return <Page title="Officer dashboard" intro="Institutional command centre · synthetic, session-scoped records. Unavailable measures are not estimated.">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+      <Card title="Administrative action centre" description="Working queues and direct links to the current records.">
+        <DashboardActionList items={[
+          ...(pending ? [{ to: '/officer/verification', label: `${pending} academic ${pending === 1 ? 'record needs' : 'records need'} review`, context: 'Verification' }] : []),
+          ...(participation.length ? [{ to: '/officer/companies', label: `${participation.length} participation ${participation.length === 1 ? 'request' : 'requests'}`, context: 'Companies' }] : []),
+          ...(reviews.length ? [{ to: '/officer/drives', label: `${reviews.length} drive ${reviews.length === 1 ? 'approval or publication' : 'approvals or publications'}`, context: 'Drives' }] : []),
+          ...(interviews.length ? [{ to: '/officer/interviews', label: `${interviews.length} upcoming ${interviews.length === 1 ? 'interview' : 'interviews'}`, context: 'Calendar' }] : []),
+        ]}/></Card>
+      <Card title="Placement outcome" description="Unique students with accepted offers, not offers issued."><p className="text-3xl font-semibold tabular-nums">{metrics.placed} <span className="text-base font-normal text-secondary">placed</span></p><p className="mt-3 text-sm text-secondary">{metrics.offers} total offers · {metrics.uniqueRecipients} distinct recipients</p>{students.length > 0 && <p className="mt-1 text-sm text-secondary">{metrics.placed} / {students.length} registered records ({Math.round(metrics.placed / students.length * 100)}%). Current demo cohort only.</p>}</Card>
+    </div>
+    <BentoGrid><MetricCard className="lg:col-span-3" label="Registered students" value={students.length} note="Current officer records"/><MetricCard className="lg:col-span-3" label="Verified students" value={verified} note={`${pending} require review`}/><MetricCard className="lg:col-span-3" label="Open drive records" value={drives.length} note="Deadline on or after the fixed demo date"/><MetricCard className="lg:col-span-3" label="Company records" value={state.officer.companies.length} note="Synthetic institution directory"/></BentoGrid>
+    <div className="grid gap-5 lg:grid-cols-2"><Card title="Academic verification by department" description="Counts from the officer directory; not placement rates."><DataTable caption="Verification by department" rows={[...new Set(students.map(s => s.department))].map(department => ({ id:department, department, registered: students.filter(s => s.department === department).length, verified: students.filter(s => s.department === department && s.verification === 'Verified').length }))} columns={[{key:'department',label:'Department'},{key:'registered',label:'Registered'},{key:'verified',label:'Verified'}]}/></Card>
+      <Card title="Recent institutional activity" description="Current session only."><DashboardActivityList items={activity} empty="No officer actions recorded in this session." />{!activity.length && <div className="mt-2">{link('applications', 'Review current applications')}</div>}</Card></div>
+    <p className="text-sm text-secondary">Eligible-student totals, historical placement trends and compensation distribution are not available from these officer records; no estimates are shown.</p>
   </Page>
 }
-function Students({ detail = false }) {
-  const officer = useOfficer()
-  const records = officer?.state.students || students
-  if (detail) return <Page title="Student administrative profile" intro="Institution-controlled academic information and placement participation for a synthetic student."><Card title="Mira Vale"><dl className="grid gap-4 sm:grid-cols-3"><div><dt className="text-muted">Registration</dt><dd>LV-DEMO-027</dd></div><div><dt className="text-muted">Department</dt><dd>Computer Science</dd></div><div><dt className="text-muted">Email</dt><dd>mira@example.test</dd></div></dl></Card><Card title="Academic record"><DataTable rows={[{id:'cgpa',field:'CGPA',submitted:'8.03',recorded:'8.03',status:'Verified'},{id:'backlogs',field:'Active backlogs',submitted:'0',recorded:'0',status:'Verified'},{id:'year',field:'Graduation year',submitted:'2027',recorded:'2027',status:'Verified'}]} columns={['field','submitted','recorded',{key:'status',label:'Status',render:r=><StatusBadge tone="success">{r.status}</StatusBadge>} ]}/></Card><Card title="Placement participation"><p>1 active application Â· 2 offers received Â· 1 upcoming interview</p><div className="mt-4 flex gap-2">{link('applications','View applications')} {link('interviews','View interviews')}</div></Card><Card title="Officer-only notes"><Input label="Internal note" placeholder="Add a review note for staff only" /><Button className="mt-3">Save local note</Button><p className="mt-2 text-muted">Internal notes are never rendered in the student portal.</p></Card></Page>
-  return <TablePage title="Students" intro="Search and review synthetic student records. Academic values are institution-controlled and verification actions create history.">{q=>{const filtered=records.filter(s=>!s.archived&&`${s.name} ${s.registration} ${s.department}`.toLowerCase().includes(q));return <Card>{rows(filtered,[{key:'name',label:'Student',render:s=>link(`students/${s.id}`,s.name)},{key:'registration',label:'Registration'},{key:'department',label:'Department'},{key:'year',label:'Year'},{key:'cgpa',label:'CGPA'},{key:'verification',label:'Verification',render:s=><StatusBadge tone={s.verification==='Verified'?'success':'warning'}>{s.verification}</StatusBadge>},{key:'actions',label:'Actions',render:s=><div className="flex gap-3">{link(`students/${s.id}`,'View')} {s.verification !== 'Verified' && <Button variant="ghost" onClick={()=>officer.dispatch({type:'verify',id:s.id})}>Verify</Button>}</div>}])}</Card>}}</TablePage>
+function Students() {
+  const { state, dispatch } = useOfficer()
+  const [department, setDepartment] = useState('All departments')
+  const [status, setStatus] = useState('All statuses')
+  const records = state.students.filter(s => !s.archived)
+  return <Directory title="Students" intro="Institution-controlled academic records. Verification actions update the shared demo session." caption="Student directory" rows={records}
+    filters={{active: Number(department !== 'All departments') + Number(status !== 'All statuses'),
+      summary: [department !== 'All departments' && department, status !== 'All statuses' && status].filter(Boolean).join(' · '),
+      accept:s => (department === 'All departments' || s.department === department) && (status === 'All statuses' || s.verification === status),
+      control: reset => <>{field('Department', department, v => {setDepartment(v);reset()}, ['All departments', ...new Set(records.map(s => s.department))])}{field('Verification', status, v => {setStatus(v);reset()}, ['All statuses', 'Verified', 'Pending', 'Correction required', 'Rejected'])}</>,
+      reset:() => {setDepartment('All departments');setStatus('All statuses')}}}
+    columns={[{key:'name',label:'Student',render:s => link(`students/${s.id}`, s.name)},{key:'registration',label:'Registration'},{key:'department',label:'Department'},{key:'cgpa',label:'CGPA'},{key:'verification',label:'Verification',render:s => badge(s.verification)},{key:'action',label:'Review',render:s => s.verification === 'Verified' ? 'Complete' : <Button variant="outline" onClick={() => dispatch({type:'verify',id:s.id})}>Verify {s.name}</Button>}]}/ >
 }
-function Verification() { const {state,dispatch}=useOfficer(); return <Page title="Academic verification" intro="Review submitted records before they influence eligibility. Every decision is a local demonstration action with a visible reason."><Card><div className="mb-4 flex gap-3"><Select label="Status"><option>Pending and requires action</option><option>Verified</option><option>All records</option></Select><Select label="Department"><option>All departments</option><option>Computer Science</option><option>Electronics</option></Select></div>{rows(state.students.filter(s=>s.verification!=='Verified'),[{key:'name',label:'Student',render:s=>link(`students/${s.id}`,s.name)},{key:'registration',label:'Registration'},{key:'verification',label:'Status',render:s=><StatusBadge tone="warning">{s.verification}</StatusBadge>},{key:'action',label:'Action',render:s=><Button variant="outline" onClick={()=>dispatch({type:'verify',id:s.id})}>Approve verification</Button>}])}</Card></Page> }
-function Drives({ detail = false, edit = false }) { if(detail||edit) return <Page title={edit?'Edit placement drive':'Drive details'} intro="Review opportunity terms, eligibility criteria, recruitment stages and current applications."><Card title="Lumen Quay Â· Software associate"><dl className="grid gap-4 sm:grid-cols-4"><div><dt className="text-muted">Compensation</dt><dd>{lpa(900000)}</dd></div><div><dt className="text-muted">Deadline</dt><dd>{date('2027-02-18')}</dd></div><div><dt className="text-muted">Applicants</dt><dd>1</dd></div><div><dt className="text-muted">Status</dt><dd><StatusBadge tone="success">Published</StatusBadge></dd></div></dl></Card><Card title={edit?'Eligibility and workflow editor':'Eligibility criteria'}><div className="grid gap-4 sm:grid-cols-2"><Input label="Minimum CGPA" defaultValue="7.5"/><Input label="Maximum active backlogs" defaultValue="0"/><Input label="Eligible departments" defaultValue="Computer Science, Electronics"/><Input label="Vacancy count" defaultValue="4"/></div><Button className="mt-4">Save local changes</Button></Card><Card title="Recruitment stages"><ol className="list-decimal space-y-2 pl-5"><li>Eligibility screening</li><li>Technical interview</li><li>Final decision</li><li>Offer received</li></ol></Card></Page>; return <TablePage title="Placement drives" intro="Manage fictional opportunities, eligibility criteria, applications and recruitment progress.">{q=><Card><div className="mb-4 flex justify-end">{link('drives/create','Create placement drive')}</div>{rows(drives.filter(d=>`${companyFor(d).name} ${d.title}`.toLowerCase().includes(q)),[{key:'title',label:'Opportunity',render:d=>link(`drives/${d.id}`,`${companyFor(d).name} Â· ${d.title}`)},{key:'annual',label:'Compensation',render:d=>lpa(d.annual)},{key:'deadline',label:'Deadline',render:d=>date(d.deadline)},{key:'status',label:'Status',render:()=> <StatusBadge tone="success">Published</StatusBadge>},{key:'eligible',label:'Eligible',render:d=>eligible(d,academics)?'Yes':'Restricted'}])}</Card>}</TablePage> }
-function Generic({ route }) {
-  const officer = useOfficer()
-  const titles = { 'students/import':'Bulk student import','companies':'Companies','companies/detail':'Company details','applications':'Applications','recruitment':'Recruitment tracking','interviews':'Interview scheduling','offers':'Offer management','policies':'Placement policies','analytics':'Placement analytics','reports':'Reports','announcements':'Announcements','notifications':'Officer notifications','settings':'Officer settings','missing':'Page not found' }
-  const title = titles[route] || 'Officer workspace'
-  if (route === 'missing') return <Page title={title} intro="This officer route or record does not exist in the demonstration.">{link('dashboard','Return to dashboard')}</Page>
-  if (route === 'companies') { const {state}=officer; return <TablePage title="Companies" intro="Manage fictional institutional recruitment partners.">{q=><><ApprovalQueues type="participation"/><Card>{rows(state.companies.filter(c=>`${c.name} ${c.industry}`.toLowerCase().includes(q)),[{key:'name',label:'Company',render:c=>link(`companies/${c.id}`,c.name)},{key:'industry',label:'Industry'},{key:'status',label:'Status',render:c=><StatusBadge tone="success">{c.status}</StatusBadge>}])}</Card></>}</TablePage> }
-  if (route === 'notifications') { const {state,dispatch}=officer; return <Page title={title} intro="Administrative alerts for the placement team."><Card action={<Button variant="outline" onClick={()=>dispatch({type:'markOfficerRead'})}>Mark all as read</Button>}>{state.notifications.map(n=><div key={n.id} className="flex justify-between gap-4 border-b border-line py-4"><div><p className={n.read?'':'font-semibold'}>{n.title}</p><p className="text-xs text-muted">{n.category} · 14 February 2027</p></div><StatusBadge tone={n.read?'neutral':'warning'}>{n.read?'Read':'Unread'}</StatusBadge></div>)}</Card></Page> }
-  if (route === 'announcements') return <Page title={title} intro="Publish synthetic in-app announcements to student audiences."><Card title="Create announcement"><Input label="Title" placeholder="Announcement title"/><Button className="mt-4">Publish local announcement</Button></Card><Card title="Published announcements"><EmptyState title="Announcement history" description="Published demonstrations appear in the shared activity feed."/></Card></Page>
-  if (route === 'analytics') return <Page title={title} intro="Derived institutional metrics over the synthetic current cohort and historical observations."><BentoGrid><MetricCard label="Placement rate" value="40%" note="2 placed / 5 registered"/><MetricCard label="Average compensation" value="7.25 LPA" note="2 accepted offer samples"/><MetricCard label="Applications per drive" value="1.8" note="9 applications / 5 drives"/></BentoGrid><Card title="Department outcomes"><DataTable rows={[{id:'cs',department:'Computer Science',placed:'1 / 3',rate:'33%'},{id:'ec',department:'Electronics',placed:'1 / 2',rate:'50%'}]} columns={['department','placed','rate'].map((key,i)=>({key,label:['Department','Placed / registered','Rate'][i]}))}/></Card></Page>
-  if (route === 'reports') return <Page title={title} intro="Preview and export filtered synthetic operational reports."><Card><div className="grid gap-4 sm:grid-cols-2"><Select label="Report type"><option>Student placement report</option><option>Department placement report</option><option>Academic verification report</option><option>Interview schedule report</option><option>Offer report</option></Select><Select label="Academic year"><option>2027 cohort</option><option>All cohorts</option></Select></div><Button className="mt-4" onClick={()=>{const blob=new Blob(['Student,Department,Status\nMira Vale,Computer Science,Verified'],'text/csv');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='placesync-report.csv';a.click();URL.revokeObjectURL(url)}}>Export filtered CSV</Button></Card><Card title="Report preview"><DataTable rows={students.slice(0,3).map(s=>({id:s.id,student:s.name,department:s.department,status:s.verification}))} columns={['student','department','status'].map(key=>({key,label:key[0].toUpperCase()+key.slice(1)}))}/></Card></Page>
-  return <Page title={title} intro="This institutional workflow is available as a synthetic demonstration; no records are sent to a server."><Card title="Demonstration workspace"><EmptyState title="No live service connected" description="Use the shared synthetic records and existing student workflows to explore this phase. Backend persistence, authentication and delivery are planned for a later phase." action={link('dashboard','Return to dashboard')}/></Card></Page>
+function StudentDetail() {
+  const { id } = useParams()
+  const { state } = useOfficer()
+  const student = state.students.find(s => s.id === id)
+  if (!student) return <Unavailable title="Student not found" text="This record is not in the current synthetic officer directory." back="students"/>
+  return <Page title={student.name} intro="Institution-controlled student record · synthetic data. Personal skills, application history and staff notes are not bound to this ID in this demonstration.">
+    <Card title="Academic record" description="Verification state is maintained by the institution, not editable by the student."><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Registration',student.registration],['Department',student.department],['Graduation year',student.year],['CGPA',student.cgpa],['Grade 10 (%)',student.grade10],['Grade 12 (%)',student.grade12],['Active backlogs',student.active],['Past backlogs',student.past],['Verification',badge(student.verification)]].map(([name,value]) => <div key={name}><dt className="text-sm text-secondary">{name}</dt><dd className="mt-1 font-medium">{value}</dd></div>)}</dl></Card>
+    <AcademicEditor key={student.id} student={student} />
+    <Card title="Administrative next step"><p className="text-sm text-secondary">Review the record against authorized evidence before verification; this development demo does not store evidence files.</p><div className="mt-4">{link('verification','Open verification workspace')}</div></Card>
+    <Card title="Other student-managed information"><p className="text-sm text-secondary">Skills, projects, internships, certifications, applications, interviews and offers are not reliably linked to this officer record. No other student’s details are displayed here.</p></Card>
+  </Page>
+}
+function Verification() {
+  const { state, dispatch } = useOfficer()
+  const [status, setStatus] = useState('Requires review')
+  const [department, setDepartment] = useState('All departments')
+  return <Page title="Academic verification" intro="Officer-controlled decisions and correction review update the shared synthetic record. Source documents are not stored in this demonstration.">
+    <div className="flex flex-wrap items-end gap-3">{field('Status',status,setStatus,['Requires review','Verified','All records'])}{field('Department',department,setDepartment,['All departments',...new Set(state.students.map(s => s.department))])}</div>
+    <DataTable caption="Academic verification queue" rows={state.students.filter(s => (status === 'All records' || (status === 'Verified' ? s.verification === 'Verified' : s.verification !== 'Verified')) && (department === 'All departments' || s.department === department))}
+      columns={[{key:'name',label:'Student',render:s => link(`students/${s.id}`,s.name)},{key:'registration',label:'Registration'},{key:'department',label:'Department'},{key:'cgpa',label:'CGPA'},{key:'verification',label:'Status',render:s => badge(s.verification)},{key:'action',label:'Decision',render:s => s.verification === 'Verified' ? 'Verified' : <Button variant="outline" onClick={() => dispatch({type:'verify',id:s.id})}>Verify {s.name}</Button>}]}/>
+    <p className="text-sm text-secondary">A verification decision updates local history. Compare the underlying record with authorized evidence outside this demo before any real approval.</p>
+  </Page>
+}
+function Companies() {
+  const { state } = useOfficer()
+  return <Page title="Companies" intro="Synthetic institutional relationships and live participation review queue.">
+    <ApprovalQueues type="participation"/>
+    <Directory embedded title="Company directory" caption="Companies" rows={state.companies} columns={[{key:'name',label:'Company',render:c => link(`companies/${c.id}`,c.name)},{key:'industry',label:'Industry'},{key:'status',label:'Relationship',render:c => badge(c.status)}]}/>
+  </Page>
+}
+function CompanyDetail() {
+  const { id } = useParams()
+  const { state } = useOfficer()
+  const company = state.companies.find(c => c.id === id)
+  if (!company) return <Unavailable title="Company not found" text="No matching company record in this session." back="companies"/>
+  return <Page title={company.name} intro="Synthetic institutional directory entry; relationship history and drive statistics are not bound to this record."><Card title="Company profile"><dl className="grid gap-4 sm:grid-cols-2"><div><dt className="text-secondary">Industry</dt><dd>{company.industry}</dd></div><div><dt className="text-secondary">Relationship</dt><dd>{badge(company.status)}</dd></div></dl></Card><p>{link('companies','Back to company directory')}</p></Page>
+}
+function Drives() {
+  const { state } = useDemo()
+  return <Page title="Placement drives" intro="Published opportunities and recruiter-submitted review requests. Approval and publication update the shared synthetic session.">
+    <ApprovalQueues type="drive"/>
+    <Directory embedded title="Drive directory" caption="Placement drives" rows={state.student.drives}
+      columns={[{key:'title',label:'Opportunity',render:d => link(`drives/${d.id}`,d.title)},{key:'company',label:'Company',render:d => companyFor(d)?.name || 'Unknown'},{key:'deadline',label:'Deadline',render:d => date(d.deadline)},{key:'annual',label:'Annual compensation',render:d => lpa(d.annual)},{key:'status',label:'Record',render:() => badge('Published')}]}/>
+  </Page>
+}
+function DriveDetail({ edit }) {
+  const { id } = useParams()
+  const { state } = useDemo()
+  const drive = state.student.drives.find(d => d.id === id) || state.recruiter.drives.find(d => d.id === id)
+  if (!drive) return <Unavailable title="Drive not found" text="No matching drive in this session." back="drives"/>
+  return <Page title={edit ? `Edit preview · ${drive.title}` : drive.title} intro={edit ? 'Drive editing and version history are not implemented. Review the current terms below; nothing is saved here.' : 'Current synthetic opportunity terms. Recruiter approvals and publication happen in the drive review queue.'}>
+    <Card title="Opportunity and eligibility"><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Company',companyFor(drive)?.name || 'Unknown'],['Location',drive.location || 'Not provided'],['Annual compensation',lpa(drive.annual)],['Deadline',date(drive.deadline)],['Minimum CGPA',drive.criteria?.cgpa ?? 'Not provided'],['Maximum active backlogs',drive.criteria?.active ?? 'Not provided'],['Eligible departments',drive.criteria?.departments?.join(', ') || 'Not provided'],['Publication',drive.status || 'Demo published record']].map(([name,value]) => <div key={name}><dt className="text-sm text-secondary">{name}</dt><dd className="mt-1">{value}</dd></div>)}</dl></Card>
+    <Card title="Recruitment stages">{drive.rounds?.length ? <ol className="list-decimal space-y-2 pl-5">{drive.rounds.map(round => <li key={round}>{round}</li>)}</ol> : <p className="text-secondary">No stage details recorded.</p>}</Card>
+    <div>{link('drives','Back to drive review queue')}</div>
+  </Page>
+}
+function Unavailable({ title, text, back = 'dashboard' }) {
+  return <Page title={title} intro="Development-only officer workspace."><Card><EmptyState title="Not available in this demonstration" description={text} action={link(back,`Back to ${back === 'dashboard' ? 'dashboard' : back}`)}/></Card></Page>
+}
+function Reports() {
+  const sample = [{id:'sample-student',student:'Mira Vale',department:'Computer Science',status:'Verified'}]
+  const csv = 'Student,Department,Status\nMira Vale,Computer Science,Verified'
+  function download() { const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); const anchor = document.createElement('a');anchor.href=url;anchor.download='placesync-sample-report.csv';anchor.click();URL.revokeObjectURL(url) }
+  return <Page title="Reports" intro="Fixed illustrative CSV sample only. Filters, additional report types and live institutional exports are not implemented."><Card title="Sample preview" description="1 record · preview and download use the same fixed data. Not an institutional report."><DataTable caption="Sample report preview" rows={sample} columns={[{key:'student',label:'Student'},{key:'department',label:'Department'},{key:'status',label:'Verification'}]}/><div className="mt-4 flex flex-wrap gap-3"><Button onClick={download}>Download sample CSV</Button><Button variant="outline" onClick={() => window.print()}>Print sample</Button></div></Card></Page>
+}
+function Notifications() {
+  const { state, dispatch } = useOfficer()
+  const [onlyUnread, setOnlyUnread] = useState(false)
+  const visible = state.notifications.filter(n => !onlyUnread || !n.read)
+  return <Page title="Officer notifications" intro="Synthetic administrative alerts; read state lasts only in this session.">
+    <div className="flex flex-wrap items-center gap-3"><Button variant="outline" onClick={() => setOnlyUnread(!onlyUnread)} aria-pressed={onlyUnread}>{onlyUnread ? 'Show all' : 'Show unread only'}</Button><Button variant="outline" onClick={() => dispatch({type:'markOfficerRead'})}>Mark all as read</Button></div>
+    <Card title={`${visible.length} ${onlyUnread ? 'unread' : 'total'} notifications`}>{visible.length ? visible.map(n => <div key={n.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-line py-3"><div><p className={n.read ? '' : 'font-semibold'}>{n.title}</p><p className="text-xs text-secondary">{n.category} · fixed demo date: 14 February 2027</p></div>{badge(n.read ? 'Read' : 'Unread')}</div>) : <EmptyState title="No notifications match" description="Try showing all notifications."/>}</Card>
+  </Page>
+}
+function Analytics() {
+  const { state } = useDemo()
+  const metrics = officerMetrics(state)
+  const statuses = ['Accepted','Declined','Pending'].map(status => ({id:status,status,count:state.student.offers.filter(o => o.status === status).length}))
+  return <Page title="Placement analytics" intro="Current synthetic session only. Historical cohorts and compensation distributions are not available."><BentoGrid><MetricCard className="lg:col-span-4" label="Offers issued" value={metrics.offers} note="All received offers, including decided"/><MetricCard className="lg:col-span-4" label="Distinct recipients" value={metrics.uniqueRecipients} note="Unique students, not offer rows"/><MetricCard className="lg:col-span-4" label="Currently placed" value={metrics.placed} note="Students with accepted offers"/></BentoGrid><Card title="Offer outcome distribution" description="Counts from the same shared offer records; a student can receive more than one offer."><DataTable caption="Offer outcomes" rows={statuses} columns={[{key:'status',label:'Response'},{key:'count',label:'Offers'}]}/></Card><p className="text-sm text-secondary">Department placement rates, historical trends, recruitment conversion and skill demand are unavailable from this dataset. No inferred statistics are presented.</p></Page>
 }
 export default function OfficerPage({ route }) {
-  if (['applications','recruitment','interviews','offers','analytics'].includes(route)) return <OfficerOperations route={route}/>
+  if (['applications','recruitment','interviews','offers'].includes(route)) return <OfficerOperations route={route}/>
   if (route === 'dashboard') return <Dashboard/>
   if (route === 'students') return <Students/>
-  if (route === 'students/detail') return <Students detail/>
+  if (route === 'students/detail') return <StudentDetail/>
   if (route === 'verification') return <Verification/>
-  if (route === 'drives') return <><Drives/><ApprovalQueues type="drive"/></>
-  if (route === 'drives' || route === 'drives/create') return <Drives/>
-  if (route === 'drives/detail') return <Drives detail/>
-  if (route === 'drives/edit') return <Drives edit/>
-  return <Generic route={route}/>
+  if (route === 'companies') return <Companies/>
+  if (route === 'companies/detail') return <CompanyDetail/>
+  if (route === 'drives') return <Drives/>
+  if (route === 'drives/detail' || route === 'drives/edit') return <DriveDetail edit={route === 'drives/edit'}/>
+  if (route === 'analytics') return <Analytics/>
+  if (route === 'reports') return <Reports/>
+  if (route === 'notifications') return <Notifications/>
+  if (route === 'students/import') return <StudentImport/>
+  if (route === 'policies') return <Policies/>
+  if (route === 'announcements') return <Announcements/>
+  const unavailable = {
+    'drives/create':['Create placement drive','Officer drive creation is not implemented. Recruiters can submit drafts for officer review; use the existing review queue.','drives'],
+    settings:['Officer settings','Institutional preferences and account management require a future authenticated service. The shared theme switcher remains available in the sidebar.'],
+    missing:['Page not found','This officer route or record does not exist in the demonstration.'],
+  }
+  const [title,text,back] = unavailable[route] || ['Officer workspace','This operation is not implemented in the current demonstration.']
+  return <Unavailable title={title} text={text} back={back}/>
 }
-
-

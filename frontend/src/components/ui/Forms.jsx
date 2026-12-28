@@ -4,7 +4,7 @@ import { Eye, EyeOff, Search, X } from 'lucide-react'
 export function FormField({ label, hint, error, required, children }) {
   const id = useId()
   return <div className="space-y-2">
-    <label htmlFor={id} className="block font-medium">{label}{required && <span className="text-secondary"> (required)</span>}</label>
+    <label htmlFor={id} className="block text-[length:var(--text-label)] font-medium">{label}{required && <span className="text-secondary"> (required)</span>}</label>
     {children({ id, required, 'aria-invalid': !!error, 'aria-describedby': error || hint ? `${id}-message` : undefined })}
     {(error || hint) && <p id={`${id}-message`} className={`text-xs leading-relaxed ${error ? 'text-[var(--error-text)]' : 'text-secondary'}`}>{error || hint}</p>}
   </div>
@@ -45,10 +45,9 @@ export function RadioGroup({ label, options, value, onChange }) {
   </fieldset>
 }
 export function Switch({ label, checked, onChange, disabled }) {
-  const id = useId()
   return <div className="flex min-h-11 items-center justify-between gap-4">
-    <label htmlFor={id}>{label}</label>
-    <button id={id} type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
+    <span>{label}</span>
+    <button type="button" role="switch" aria-label={label} aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
       className={`flex h-7 w-12 shrink-0 items-center rounded-full border p-1 ${checked ? 'border-primary bg-primary' : 'border-[var(--control-border)] bg-surface-alt'}`}>
       <span className={`size-4 rounded-full ${checked ? 'translate-x-5 bg-white' : 'bg-muted'} transition-transform`} />
     </button>

@@ -84,7 +84,7 @@ const seedApplications = [
   ...['finch-junior', 'kite-software'].map(id => seededApplication(id, 'Offered', 4, [['10', 'Recruitment rounds completed'], ['12', 'Offer received']])),
   seededApplication('moss-data', 'Unsuccessful', 1, [['09', 'Online assessment unsuccessful']]),
 ]
-export const categories = ['Drives', 'Applications', 'Interviews', 'Offers', 'Verification', 'Deadlines']
+export const categories = ['Drives', 'Applications', 'Interviews', 'Offers', 'Verification', 'Deadlines', 'Announcements']
 const seedNotices = [
   ['Drives', 'New software opening at Lumen Quay', 'drives/quay-software'],
   ['Applications', 'Platform application advanced', 'applications/app-quay-platform'],

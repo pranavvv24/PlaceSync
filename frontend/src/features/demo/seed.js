@@ -1,14 +1,16 @@
 import { drives, initialState } from '../student/data'
+import { academics } from '../student/data'
+import { initialPolicy } from '../officer/commands'
 
 export function createDemoState() {
   return {
     student: { ...initialState(), drives: structuredClone(drives) },
     officer: {
       students: [
-        { id:'lantern-demo-student', name:'Mira Vale', registration:'LV-DEMO-027', department:'Computer Science', year:2027, cgpa:8.03, active:0, verification:'Verified', archived:false },
-        { id:'student-002', name:'Ishan Rao', registration:'LV-DEMO-041', department:'Electronics', year:2027, cgpa:8.42, active:0, verification:'Pending', archived:false },
-        { id:'student-003', name:'Nisha Sen', registration:'LV-DEMO-052', department:'Computer Science', year:2027, cgpa:7.61, active:1, verification:'Correction required', archived:false },
-        { id:'student-004', name:'Kabir Shah', registration:'LV-DEMO-063', department:'Electronics', year:2026, cgpa:8.91, active:0, verification:'Verified', archived:false },
+        { ...academics, id:'lantern-demo-student', name:'Mira Vale', verification:'Verified', archived:false, history:[] },
+        { ...academics, id:'student-002', name:'Ishan Rao', registration:'LV-DEMO-041', department:'Electronics', cgpa:8.42, past:0, verification:'Pending', revision:'academic-r1', archived:false, history:[] },
+        { ...academics, id:'student-003', name:'Nisha Sen', registration:'LV-DEMO-052', cgpa:7.61, active:1, verification:'Correction required', correctionReason:'Review backlog record', revision:'academic-r1', archived:false, history:[] },
+        { ...academics, id:'student-004', name:'Kabir Shah', registration:'LV-DEMO-063', department:'Electronics', year:2026, cgpa:8.91, past:0, verification:'Verified', archived:false, history:[] },
       ],
       companies: [
         { id:'company-1', name:'Lumen Quay', industry:'Developer tools', status:'Active' },
@@ -22,6 +24,9 @@ export function createDemoState() {
         { id:'officer-2', title:'Recruitment activity requires review', category:'Applications', read:false },
       ],
       activity: [],
+      policies: [initialPolicy],
+      activePolicyId: initialPolicy.id,
+      announcements: [],
     },
     recruiter: {
       recruiterId:'recruiter-lumen-01', companyId:'company-1', name:'Anaya Reed', designation:'Campus Recruitment Specialist', status:'Active',

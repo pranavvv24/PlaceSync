@@ -8,9 +8,10 @@ import { StatusBadge } from '../../components/ui/Display'
 import { useToast } from '../../hooks/useToast'
 import { useStudent } from './context'
 import { academicChecks } from './rules'
+import WorkspacePage from '../../components/shared/WorkspacePage'
 
 export function Page({ title, intro, children }) {
-  return <div className="space-y-6"><header><p className="eyebrow mb-2">Student workspace</p><h1>{title}</h1><p className="mt-2 max-w-3xl text-muted">{intro}</p></header>{children}</div>
+  return <WorkspacePage title={title} intro={intro} context="Student workspace">{children}</WorkspacePage>
 }
 export function Choice({ label, value, options, onChange }) {
   return <FormField label={label}>{props => <Select {...props} value={value} onChange={e => onChange(e.target.value)}>{options.map(option => {
@@ -36,7 +37,7 @@ export function Confirm({ label, action, feedback, children, disabled }) {
 }
 export function Criteria({ record, drive }) {
   return <DataTable caption="Academic eligibility reasons" columns={[
-    { key: 'label', label: 'Criterion' }, { key: 'required', label: 'Requirement' }, { key: 'value', label: 'Student value' },
+    { key: 'label', label: 'Criterion' }, { key: 'required', label: 'Requirement' }, { key: 'value', label: 'Student value', render: row => row.label === 'Verification' ? row.value === 'true' ? 'Verified' : 'Not verified' : row.value },
     { key: 'reason', label: 'Result', render: row => <><StatusBadge tone={row.pass ? 'success' : 'warning'}>{row.pass ? 'Pass' : 'Not met'}</StatusBadge> {row.reason}</> },
   ]} rows={academicChecks(record, drive.criteria).map(row => ({ ...row, id: row.label }))} />
 }

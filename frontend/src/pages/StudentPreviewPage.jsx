@@ -29,8 +29,8 @@ export default function StudentPreviewPage() {
       </Card>
       <Card className="span-4" title="Build your skill coverage" description="For the sample software engineer role">
         <div className="relative">
-          <div className="chart" aria-hidden="true"><ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <PieChart><Pie data={[{ name: 'Matched', value: matched }, { name: 'To develop', value: total - matched }]} dataKey="value"
+           <div className="chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}>
+             <PieChart aria-label={`Synthetic skill coverage chart: ${matched} of ${total} listed skills matched. Exact comparison follows.`}><Pie data={[{ name: 'Matched', value: matched }, { name: 'To develop', value: total - matched }]} dataKey="value"
               innerRadius={65} outerRadius={81} startAngle={90} endAngle={-270} stroke="none" isAnimationActive={false}>
               <Cell fill="var(--chart-primary)" /><Cell fill="var(--chart-secondary)" />
             </Pie></PieChart>

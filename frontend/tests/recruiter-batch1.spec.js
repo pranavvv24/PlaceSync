@@ -47,6 +47,7 @@ test('assessments require assignment, score bounds, unique results and human out
   expect(demoCommand(state,{type:'assessment/result',assessmentId:id,applicationId:'app-quay-platform',score:70}).result.ok).toBe(false)
   state = send(state,{type:'assessment/assign',assessmentId:id,applicationId:'app-quay-platform'})
   state = send(state,{type:'assessment/attendance',assessmentId:id,applicationId:'app-quay-platform',present:true})
+  expect(demoCommand(state,{type:'assessment/result',assessmentId:id,applicationId:'app-quay-platform',score:null}).result.ok).toBe(false)
   expect(demoCommand(state,{type:'assessment/result',assessmentId:id,applicationId:'app-quay-platform',score:101}).result.ok).toBe(false)
   state = send(state,{type:'assessment/result',assessmentId:id,applicationId:'app-quay-platform',score:60})
   expect(state.recruiter.assessmentResults[0].outcome).toBe('Meets threshold')
@@ -64,6 +65,17 @@ test('candidate and interviewer conflicts use half-open intervals, cancellation 
   state = send(state,{type:'interview/cancel',interviewId:id,reason:'Schedule changed'})
   state = send(state,{type:'interview/schedule',...base})
   expect(state.student.interviews.at(-1).status).toBe('Scheduled')
+})
+test('the same interviewer cannot serve two candidates at once, even on different assigned drives', () => {
+  let state=createDemoState()
+  state={...state,student:studentReducer(state.student,{type:'apply',id:'quay-software'})}
+  const at='2027-02-20T10:00:00+05:30'
+  state=send(state,{type:'interview/schedule',applicationId:'app-quay-platform',at,duration:60,interviewerId:'recruiter-lumen-01'})
+  const collision=demoCommand(state,{type:'interview/schedule',applicationId:'app-quay-software',at,duration:60,interviewerId:'recruiter-lumen-01'})
+  expect(collision.result.ok).toBe(false)
+  expect(collision.state).toBe(state)
+  state=send(state,{type:'interview/schedule',applicationId:'app-quay-software',at,duration:60,interviewerId:'recruiter-lumen-02'})
+  expect(state.student.interviews.at(-1).interviewerId).toBe('recruiter-lumen-02')
 })
 test('private evaluation history and offer counts distinguish issued from placed', () => {
   let state = createDemoState()
