@@ -67,7 +67,8 @@ test('company details and sample report stay honest about available data', async
   await expect(page.locator('#workspace-main')).toContainText('Fieldnote Studio')
   await expect(page.locator('#workspace-main')).not.toContainText('Lumen Quay')
   await page.goto('/officer/drives/create')
-  await expect(page.getByText('Officer drive creation is not implemented.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading',{name:'New institutional opportunity'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Publish staff drive'})).toBeVisible()
   await page.goto('/officer/reports')
   await expect(page.getByRole('table', { name: 'Sample report preview' }).getByRole('row')).toHaveCount(2)
   const [download] = await Promise.all([

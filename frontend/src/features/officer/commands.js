@@ -1,6 +1,7 @@
-import { academics, now, campusPolicy } from '../student/data'
+import { academics, now, campusPolicy, roles } from '../student/data'
 import { departments, importFields, previewStudentImport } from './import'
 import { policies } from '../student/data'
+import { overlaps } from '../recruiter/commands'
 
 const fail = (state, message) => ({ state, result: { ok: false, message } })
 const done = (state, message) => ({ state, result: { ok: true, message } })
@@ -22,6 +23,89 @@ export function validAcademics(value) {
 export function officerCommand(state, action) {
   if (action.actor !== 'officer') return fail(state, 'Only the officer demonstration role can make this decision.')
   const officer = state.officer
+  if (action.type === 'officer/recruitment/advance' || action.type === 'officer/interview/schedule') {
+    const app = state.student.applications.find(a => a.id === action.applicationId && a.status === 'Active')
+    const drive = state.student.drives.find(d => d.id === app?.driveId && (!d.institutionId || d.institutionId === 'institution-lantern'))
+    if (!app || !drive || !recordFor(state, app.studentId)) return fail(state, 'Active institution-linked student application required.')
+    if (!action.reason?.trim()) return fail(state, 'Record a staff decision reason.')
+    if (action.type === 'officer/recruitment/advance') {
+      if (app.stage >= drive.rounds.length - 2) return fail(state, 'No further review stage is available.')
+      const label = `Officer advanced to ${drive.rounds[app.stage + 1]}`
+      return done({ ...state, student:{...state.student,
+        applications:state.student.applications.map(a => a.id === app.id ? {...a,stage:a.stage+1,
+          history:[...a.history,{at:now,label}]} : a),
+        notifications:notice(state.student.notifications,'Applications',label,
+          `applications/${app.id}`,`officer-stage-${app.id}-${app.stage+1}`) },
+        officer:{...officer,activity:activity(state,`${label} · ${app.id}`)} },
+      `${label}; existing decisions remain on record.`)
+    }
+    const at = action.at, duration = Number(action.duration)
+    const interviewerId = action.interviewerId?.trim()
+    if (!Number.isFinite(Date.parse(at)) || Date.parse(at) <= Date.parse(now) ||
+        !validNumber(duration, 15, 480, true) || !interviewerId || interviewerId.length > 80)
+      return fail(state, 'Use a future IST time, 15–480 minutes and a named interviewer.')
+    if (state.student.interviews.some(i => i.status === 'Scheduled' &&
+      (i.applicationId === app.id || i.interviewerId === interviewerId) &&
+      overlaps({at,duration},{at:i.at,duration:i.duration || 60})))
+      return fail(state, 'Candidate or interviewer has an overlapping appointment.')
+    const id = `iv-officer-${state.student.interviews.filter(i => i.id.startsWith('iv-officer-')).length+1}`
+    const appointment = {id,applicationId:app.id,round:Math.min(app.stage,drive.rounds.length-1),at,duration,
+      interviewerId,status:'Scheduled',mode:'On campus',venue:'Fictional institution room',
+      notes:action.reason.trim()}
+    return done({ ...state, student:{...state.student,interviews:[...state.student.interviews,appointment],
+      notifications:notice(state.student.notifications,'Interviews',`Institution interview scheduled for ${drive.title}`,
+        'interviews',`officer-interview-${id}`) },
+      officer:{...officer,activity:activity(state,`Interview ${id} scheduled for ${app.id}`)} },
+    'Institution interview scheduled; prior appointments remain unchanged.')
+  }
+  if (action.type === 'officer/drive/save') {
+    const previous = action.id ? state.student.drives.find(d => d.id === action.id) : null
+    if (action.id && !previous) return fail(state, 'Drive not found in the published directory.')
+    if (previous && previous.status && previous.status !== 'Published')
+      return fail(state, 'Only published institutional drives can be revised.')
+    const value = action.value || {}
+    if (!officer.companies.some(c => c.id === value.companyId && c.status === 'Active') ||
+        typeof value.title !== 'string' || value.title.trim().length < 3 || value.title.trim().length > 100 ||
+        !Object.hasOwn(roles, value.role) || !value.location?.trim() || value.location.trim().length > 80 ||
+        !validNumber(value.annual, 1, 1000000000) || !Number.isFinite(Date.parse(value.deadline)) ||
+        Date.parse(value.deadline) <= Date.parse(now) || !validNumber(value.cgpa, 0, 10) ||
+        !departments.includes(value.department) || !action.reason?.trim())
+      return fail(state, 'Choose an active company and valid title, role, location, annual INR, future deadline, CGPA, department and reason.')
+    if (previous && state.student.applications.some(a => a.driveId === previous.id) &&
+      ['companyId', 'role'].some(key => value[key] !== previous[key]))
+      return fail(state, 'Company and role cannot change after applications exist.')
+    const id = previous?.id || `officer-drive-${state.student.drives.filter(d => d.id.startsWith('officer-drive-')).length + 1}`
+    const version = (previous?.version || Number(previous?.criteria?.version?.match(/-v(\d+)$/)?.[1]) || 0) + 1
+    const record = {
+      ...(previous || {}), id, openingId: previous?.openingId || `opening-${id}`,
+      institutionId:'institution-lantern', companyId:value.companyId, title:value.title.trim(), role:value.role,
+      location:value.location.trim(), annual:value.annual, type:previous?.type || 'Full time',
+      opened:previous?.opened || now, deadline:value.deadline,
+      description:previous?.description || 'Fictional institution-approved opportunity. Review the listed terms.',
+      skills:previous?.skills || roles[value.role], rounds:previous?.rounds ||
+        ['Application submitted', 'Eligibility screening', 'Technical interview', 'Final decision', 'Offer received'],
+      criteria:{ ...(previous?.criteria || {grade10:60,grade12:60,active:0,past:2,years:[2027]}),
+        version:`${id}-v${version}`, cgpa:value.cgpa, departments:[value.department] },
+      status:'Published', approval:'Approved', version,
+      revisions:[...(previous?.revisions || []), {version,at:now,reason:action.reason.trim(),
+        criteriaVersion:`${id}-v${version}`}],
+    }
+    const student = { ...state.student, drives:previous ?
+      state.student.drives.map(d => d.id === id ? record : d) : [...state.student.drives, record],
+      notifications:notice(state.student.notifications,'Drives',`${previous ? 'Updated' : 'New'} opportunity: ${record.title}`,
+        `drives/${id}`,`officer-drive-${id}-v${version}`) }
+    const recruiter = record.companyId === state.recruiter.companyId ?
+      { ...state.recruiter, drives:state.recruiter.drives.some(d => d.id === id) ?
+        state.recruiter.drives.map(d => d.id === id ? {...record,assigned:true} : d) :
+        [...state.recruiter.drives,{...record,assigned:true}],
+        notifications:notice(state.recruiter.notifications,'Drives',
+          `${previous ? 'Updated' : 'New'} institutional opportunity: ${record.title}`,'drives',
+          `officer-drive-${id}-v${version}`) } :
+      { ...state.recruiter, drives:state.recruiter.drives.filter(d => d.id !== id) }
+    return done({ ...state, student, recruiter,
+      officer:{ ...officer, activity:activity(state,`${previous ? 'Updated' : 'Published'} staff drive ${id} · version ${version}`) } },
+      `Drive ${previous ? 'updated' : 'published'} as version ${version}. Prior applications keep their recorded criteria version.`)
+  }
   if (action.type === 'officer/import') {
     const rows = action.rows
     if (!Array.isArray(rows) || !rows.length || rows.length > 500 || rows.some(row => !row || row.errors?.length || !row.value || !importFields.every(key => Object.hasOwn(row.value, key))))

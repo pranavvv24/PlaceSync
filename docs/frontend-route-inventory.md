@@ -41,16 +41,16 @@ Legend: **P** public in production, **D** development-only. `Public` = `PublicLa
 | `/officer/companies` | Company directory / `Companies` | Officer / Officer | — | Demo | D | Directory + participation review | F,R |
 | `/officer/companies/:id` | Company detail / `CompanyDetail` | Officer / Officer | `id` (e.g. `company-1`) | Demo officer slice | D | Bound read-only record | F,R |
 | `/officer/drives` | Drive reviews / `Drives` | Officer / Officer | — | Demo | D | Review/publish; published directory | F,R |
-| `/officer/drives/create` | Officer creation / `Unavailable` | Officer / Officer | — | None | D | **Unsupported** | F,R |
+| `/officer/drives/create` | `OfficerDriveForm` | Officer / Officer | — | Shared drives | D | Phase 2G synthetic staff create/publish; focused passed, full pending | F,R,2G |
 | `/officer/drives/:id` | Drive detail / `DriveDetail` | Officer / Officer | `id` (e.g. `quay-software`) | Demo | D | Bound read-only terms | F,R |
-| `/officer/drives/:id/edit` | Drive edit / `DriveDetail` | Officer / Officer | `id` (e.g. `quay-software`) | Demo | D | Review-only, **no save/versioning** | F,R |
+| `/officer/drives/:id/edit` | `OfficerDriveForm` | Officer / Officer | `id` (e.g. `quay-software`) | Shared drives | D | Phase 2G material edit/versioning retains old criteria snapshots; focused passed, full pending | F,R,2G |
 | `/officer/applications` | Applications / `OfficerOperations` | Officer / Officer | — | Demo | D | Read-only institutional view | F,R |
-| `/officer/recruitment` | Recruitment / `OfficerOperations` | Officer / Officer | — | Demo | D | Read-only tracking; no stage commands | F,R |
-| `/officer/interviews` | Interviews / `OfficerOperations` | Officer / Officer | — | Demo | D | Read-only calendar, no scheduling | F,R |
+| `/officer/recruitment` | Recruitment / `OfficerOperations` | Officer / Officer | — | Shared applications | D | Phase 2G staff stage command with reason; focused passed, full pending | F,R,2G |
+| `/officer/interviews` | Interviews / `OfficerOperations` | Officer / Officer | — | Shared appointments | D | Phase 2G staff schedule with overlap check; focused passed, full pending | F,R,2G |
 | `/officer/offers` | Offer records / `OfficerOperations` | Officer / Officer | — | Demo | D | Read-only, student controls responses | F,R |
 | `/officer/policies` | `Policies` | Officer / Officer | — | Shared policy versions | D | Phase 2G draft/edit/preview/activate synthetic presets | F,R,2G |
 | `/officer/analytics` | Analytics / `Analytics` | Officer / Officer | — | Demo | D | Derived current counts, no history | F,R |
-| `/officer/reports` | Sample report / `Reports` | Officer / Officer | — | One fixed synthetic row | D | Sample CSV only, not operational reports | F,R |
+| `/officer/reports` | `Reports` | Officer / Officer | — | Shared current records + fixed labelled sample | D | Phase 2G filtered CSV/table parity; no authoritative history; focused passed, full pending | F,R,2G |
 | `/officer/announcements` | `Announcements` | Officer / Officer | — | Shared announcement/notice state | D | Phase 2G scoped local draft/publication | F,R,2G |
 | `/officer/notifications` | Officer notices / `Notifications` | Officer / Officer | — | Demo | D | Read-all/unread filter; limited navigation | F,R |
 | `/officer/settings` | Officer settings / `Unavailable` | Officer / Officer | — | Theme only | D | **Unsupported** account controls | F,R |

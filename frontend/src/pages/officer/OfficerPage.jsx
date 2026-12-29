@@ -15,6 +15,8 @@ import OfficerOperations from './OfficerOperations'
 import WorkspacePage from '../../components/shared/WorkspacePage'
 import AcademicEditor from './AcademicEditor'
 import { StudentImport, Policies, Announcements } from './OfficerAdministration'
+import { officerReport, officerReportCsv, officerReportTypes } from '../../features/officer/reports'
+import OfficerDriveForm from './OfficerDriveForm'
 
 const root = '/officer/'
 const link = (path, text) => <Link className="text-link" to={`${root}${path}`}>{text}</Link>
@@ -121,29 +123,57 @@ function Drives() {
   const { state } = useDemo()
   return <Page title="Placement drives" intro="Published opportunities and recruiter-submitted review requests. Approval and publication update the shared synthetic session.">
     <ApprovalQueues type="drive"/>
-    <Directory embedded title="Drive directory" caption="Placement drives" rows={state.student.drives}
+    <Directory embedded title="Drive directory" caption="Placement drives" rows={state.student.drives} action={link('drives/create','Create staff drive')}
       columns={[{key:'title',label:'Opportunity',render:d => link(`drives/${d.id}`,d.title)},{key:'company',label:'Company',render:d => companyFor(d)?.name || 'Unknown'},{key:'deadline',label:'Deadline',render:d => date(d.deadline)},{key:'annual',label:'Annual compensation',render:d => lpa(d.annual)},{key:'status',label:'Record',render:() => badge('Published')}]}/>
   </Page>
 }
 function DriveDetail({ edit }) {
   const { id } = useParams()
   const { state } = useDemo()
-  const drive = state.student.drives.find(d => d.id === id) || state.recruiter.drives.find(d => d.id === id)
+  const published = state.student.drives.find(d => d.id === id)
+  const drive = published || state.recruiter.drives.find(d => d.id === id)
   if (!drive) return <Unavailable title="Drive not found" text="No matching drive in this session." back="drives"/>
-  return <Page title={edit ? `Edit preview · ${drive.title}` : drive.title} intro={edit ? 'Drive editing and version history are not implemented. Review the current terms below; nothing is saved here.' : 'Current synthetic opportunity terms. Recruiter approvals and publication happen in the drive review queue.'}>
+  if (edit) return published ? <OfficerDriveForm key={drive.id} drive={drive}/> :
+    <Unavailable title="Drive not published" text="Submit and publish this recruiter draft before revising its terms." back="drives"/>
+  return <Page title={drive.title} intro="Current synthetic opportunity terms. Recruiter approvals and publication happen in the drive review queue.">
     <Card title="Opportunity and eligibility"><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[['Company',companyFor(drive)?.name || 'Unknown'],['Location',drive.location || 'Not provided'],['Annual compensation',lpa(drive.annual)],['Deadline',date(drive.deadline)],['Minimum CGPA',drive.criteria?.cgpa ?? 'Not provided'],['Maximum active backlogs',drive.criteria?.active ?? 'Not provided'],['Eligible departments',drive.criteria?.departments?.join(', ') || 'Not provided'],['Publication',drive.status || 'Demo published record']].map(([name,value]) => <div key={name}><dt className="text-sm text-secondary">{name}</dt><dd className="mt-1">{value}</dd></div>)}</dl></Card>
     <Card title="Recruitment stages">{drive.rounds?.length ? <ol className="list-decimal space-y-2 pl-5">{drive.rounds.map(round => <li key={round}>{round}</li>)}</ol> : <p className="text-secondary">No stage details recorded.</p>}</Card>
-    <div>{link('drives','Back to drive review queue')}</div>
+    <div className="flex flex-wrap gap-4">{link('drives','Back to drive review queue')}{published && link(`drives/${id}/edit`,'Edit published terms')}</div>
   </Page>
 }
 function Unavailable({ title, text, back = 'dashboard' }) {
   return <Page title={title} intro="Development-only officer workspace."><Card><EmptyState title="Not available in this demonstration" description={text} action={link(back,`Back to ${back === 'dashboard' ? 'dashboard' : back}`)}/></Card></Page>
 }
 function Reports() {
+  const { state } = useDemo()
+  const [type, setType] = useState('students')
+  const [department, setDepartment] = useState('')
+  const report = officerReport(state, { type, department })
+  function exportReport() {
+    const url = URL.createObjectURL(new Blob([officerReportCsv(report.columns, report.rows)], {type:'text/csv;charset=utf-8'}))
+    const anchor = document.createElement('a')
+    anchor.href=url; anchor.download=`placesync-officer-${type}.csv`; anchor.click()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
   const sample = [{id:'sample-student',student:'Mira Vale',department:'Computer Science',status:'Verified'}]
   const csv = 'Student,Department,Status\nMira Vale,Computer Science,Verified'
   function download() { const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); const anchor = document.createElement('a');anchor.href=url;anchor.download='placesync-sample-report.csv';anchor.click();URL.revokeObjectURL(url) }
-  return <Page title="Reports" intro="Fixed illustrative CSV sample only. Filters, additional report types and live institutional exports are not implemented."><Card title="Sample preview" description="1 record · preview and download use the same fixed data. Not an institutional report."><DataTable caption="Sample report preview" rows={sample} columns={[{key:'student',label:'Student'},{key:'department',label:'Department'},{key:'status',label:'Verification'}]}/><div className="mt-4 flex flex-wrap gap-3"><Button onClick={download}>Download sample CSV</Button><Button variant="outline" onClick={() => window.print()}>Print sample</Button></div></Card></Page>
+  return <Page title="Reports" intro="Filtered synthetic workspace exports. No institutional history or production database reports are available.">
+    <Card title="Current workspace report" description="One shared projection supplies table and CSV; only the represented student has recruitment records.">
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <FormField label="Report type">{props => <Select {...props} value={type} onChange={event => setType(event.target.value)}>
+          {Object.entries(officerReportTypes).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</Select>}</FormField>
+        <FormField label="Department">{props => <Select {...props} value={department} onChange={event => setDepartment(event.target.value)}>
+          <option value="">All departments</option><option>Computer Science</option><option>Electronics</option></Select>}</FormField>
+        <Button disabled={!report.rows.length} onClick={exportReport}>Download current CSV</Button>
+        <Button variant="outline" onClick={() => window.print()}>Print report</Button>
+      </div>
+      <p role="status" className="mb-3">{report.rows.length} current {report.rows.length === 1 ? 'record' : 'records'} · {officerReportTypes[type]}</p>
+      <DataTable caption="Current officer report preview" rows={report.rows}
+        columns={report.columns.map(column => ({ key:column.id,label:column.label }))}/>
+    </Card>
+    <Card title="Sample preview" description="Historical one-row example retained for comparison. Not an institutional report."><DataTable caption="Sample report preview" rows={sample} columns={[{key:'student',label:'Student'},{key:'department',label:'Department'},{key:'status',label:'Verification'}]}/><div className="mt-4 flex flex-wrap gap-3"><Button onClick={download}>Download sample CSV</Button></div></Card>
+  </Page>
 }
 function Notifications() {
   const { state, dispatch } = useOfficer()
@@ -172,12 +202,12 @@ export default function OfficerPage({ route }) {
   if (route === 'drives/detail' || route === 'drives/edit') return <DriveDetail edit={route === 'drives/edit'}/>
   if (route === 'analytics') return <Analytics/>
   if (route === 'reports') return <Reports/>
+  if (route === 'drives/create') return <OfficerDriveForm/>
   if (route === 'notifications') return <Notifications/>
   if (route === 'students/import') return <StudentImport/>
   if (route === 'policies') return <Policies/>
   if (route === 'announcements') return <Announcements/>
   const unavailable = {
-    'drives/create':['Create placement drive','Officer drive creation is not implemented. Recruiters can submit drafts for officer review; use the existing review queue.','drives'],
     settings:['Officer settings','Institutional preferences and account management require a future authenticated service. The shared theme switcher remains available in the sidebar.'],
     missing:['Page not found','This officer route or record does not exist in the demonstration.'],
   }

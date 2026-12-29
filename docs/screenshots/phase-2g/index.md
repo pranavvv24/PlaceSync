@@ -20,3 +20,12 @@ Synthetic, tab-local development records only; no backend writes. Full-page capt
 - [announcement-publication.png](announcement-publication.png)
 - [student-notifications.png](student-notifications.png)
 - [recruiter-notifications.png](recruiter-notifications.png)
+
+The focused 21-route officer Edge capture also refreshed the following **static** Phase 2G staff-operation previews (the associated same-tab domain/browser tests establish actions; these images alone do not):
+
+- [Staff drive create, 1440px light](../phase-2f/batch-3/after/drives-create-1440-light.png)
+- [Published drive edit, 390px dark](../phase-2f/batch-3/after/drives-quay-software-edit-390-dark.png)
+- [Current workspace report, 1440px light](../phase-2f/batch-3/after/reports-1440-light.png)
+- [Current workspace report, 390px dark](../phase-2f/batch-3/after/reports-390-dark.png)
+
+Inspected these four rendered Edge captures for form labels, responsive table containment and synthetic-data labelling; full regression remains pending.
